@@ -39,3 +39,18 @@ Task 8: complete (commit 6e1ab18 + fix 7afddca, review clean; added openssl_x509
 NOTE for final: test files under tests/Unit/Scanner/Checks trip pint --test (anonymous-class style)  14 run a pint pass on tests/ before ship.
 Task 9: complete (commit 96884b2 + fix 1ed4776, review clean; made feature test hermetic  14 fake CertificateFetcher, strict completed)
 Task 10: complete (commit 5ba1ee9, review clean; full suite 26/26)
+
+## FINAL REVIEW: PASSED (opus, whole-branch) — Ready to merge
+- No Critical/blocking issues. Fail-loud + passive-only invariants verified across all realistic paths.
+- Fix wave commit 8e6c6c1 applied: XFO/CSP false-positive suppression, ScanRunner key() hoist,
+  SocketCertificateFetcher failure-path test + rationale comment, command single-query.
+- Full suite: 28/28 tests, 62 assertions.
+
+## Deferred to Plan 1b / Plan 2 (from final review, NOT blockers)
+- ExposedPathsCheck soft-404 heuristic: baseline-404 comparison (over-reports now; safe direction).
+- Drop redundant findings.store_id/scan_id explicit indexes; add composite (store_id,fingerprint).
+- findings.advisory_id -> real FK to advisory_cache (Plan 2 wires advisory matching).
+- scans.error / 'failed' status: populate on fatal path when queues land (Plan 5/6).
+- Index store_scan_settings.(enabled,next_due_at) for the 10k dispatch query (Plan 5).
+- Deepen checks: CSP looseness, HSTS-on-http, TLS hostname/chain + non-443 port (Plan 1b).
+- Prober cosmetic: redundant allow_redirects / config default (optional).
