@@ -4,10 +4,14 @@ Plan: docs/superpowers/plans/2026-07-11-scanner-advisory-pipeline.md
 Branch: feat/scanner-advisory (off main). Implementation NOT on main.
 
 ## Tasks
-- [ ] Task 1: composer/semver + Ecosystem/VersionRange/AdvisoryData value objects
-- [ ] Task 2: ComposerVersionComparator (composer/semver)
-- [ ] Task 3: NpmVersionComparator (semver precedence)
-- [ ] Task 4: VersionMatcher (interval containment)
+- [x] Task 1: composer/semver + value objects
+- [x] Task 2: ComposerVersionComparator [+throw-contract docs]
+- [x] Task 3: NpmVersionComparator
+- [x] Task 4: VersionMatcher (interval containment)
 - [ ] Task 5: AdvisoryRepository (idempotent upsert)
 - [ ] Task 6: OsvSource (OSV normalization) + HttpOsvRecordSource
 - [ ] Task 7: AdvisorySyncJob + scanner:advisory-sync command + wiring
+Task 1: complete (commit 0290243, review clean; composer/semver 3.4.4)
+Task 2: complete (commit c121be8 + docs 1d40c8e, review clean; NOTE: brief reference code was buggy  14 composer/semver Comparator uses raw version_compare, so VersionParser::normalize() is REQUIRED; throw-on-malformed is intentional, handled by Task 4 VersionMatcher catch(Throwable))
+Task 3: complete (commit d8e106a, review clean; 5 edge cases verified via php -r. NOTE for Task 4/final: npm comparator does NOT throw on malformed input  14 coerces to 0.0.0 (unlike Composer which throws); the Task 4 unparseable test uses Composer ecosystem so it exercises the catch. Minor test-coverage gaps (symmetry/missing-patch) verified correct manually.)
+Task 4: complete (VersionMatcher; 6 tests, full suite 40/40 green; try/catch(Throwable) around each range check degrades a single unparseable version to "not in this range" rather than aborting the scan, per the throw-contract documented in Task 2/3.)
