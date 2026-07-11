@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Scanner;
 
+use App\Scanner\Advisories\Osv\HttpOsvRecordSource;
+use App\Scanner\Advisories\Osv\OsvRecordSource;
+use App\Scanner\Advisories\Osv\OsvSource;
 use App\Scanner\Checks\CookieFlagsCheck;
 use App\Scanner\Checks\ExposedPathsCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
@@ -31,5 +34,9 @@ class ScannerServiceProvider extends ServiceProvider
         $this->app->bind(ScanRunner::class, function ($app) {
             return new ScanRunner($app->tagged('scanner.checks'));
         });
+
+        // Advisory ingest.
+        $this->app->bind(OsvRecordSource::class, HttpOsvRecordSource::class);
+        $this->app->tag([OsvSource::class], 'scanner.advisory_sources');
     }
 }
