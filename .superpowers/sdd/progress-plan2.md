@@ -21,3 +21,18 @@ Task 6: complete (OsvSource + AdvisorySource/OsvRecordSource interfaces + HttpOs
 Task 6: complete (commit 168b4f7 + fix fe21dd0, review clean; event-pairing verified via php -r incl. disjoint intervals; fixed 2 temp-file leaks + cvss cast)
 Task 7: complete (AdvisorySyncJob + scanner:advisory-sync command + OsvSource/OsvRecordSource wiring in ScannerServiceProvider; 2 tests covering multi-source/multi-ecosystem sync and per-source×ecosystem failure isolation without cache wipe or abort; full suite 46/46 green; Plan 2 complete)
 Task 7: complete (commit 9353109, review clean; per source×ecosystem isolation verified, no cache-wipe path, Plan 1 wiring intact)
+
+## FINAL REVIEW (opus, whole-branch) — blockers found & fixed, re-verified
+- #1 CRITICAL false-positive: OSV GIT ranges (SHA bounds) coerced by npm intval -> phantom versions. FIXED (b3b71e0): skip non-ECOSYSTEM/SEMVER range types.
+- #3 CRITICAL missed-CVE: two affected[] blocks same package collided on upsert key. FIXED (b3b71e0): merge ranges per package per record.
+- #2 IMPORTANT: NpmVersionComparator coerced malformed->0.0.0. FIXED (b3b71e0): throw on non-semver, VersionMatcher degrades.
+- Re-review regression: numeric npm package name -> int array key -> TypeError aborts batch. FIXED (1ce9439): (string) cast + test.
+- All fixes independently re-probed via php -r; full suite 51/51.
+
+## Deferred to Plan 2b / 3 (fast-follow, non-blockers)
+- GitHub Advisory + NVD AdvisorySource implementations (Plan 2b).
+- AdvisoryRepository read/hydration path (forPackage -> VersionRange[]) needed by Plan 3 SBOM check.
+- AdvisorySyncCommand: return FAILURE exit code if any outcome is an error (cron observability).
+- AdvisorySyncJob per-record try/catch so one bad record doesn't drop the batch; richer error string (exception class).
+- ShouldQueue is vestigial until scheduling lands (Plan 5).
+- findings.advisory_id -> real FK to advisory_cache.
