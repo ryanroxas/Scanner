@@ -7,10 +7,15 @@ namespace App\Scanner;
 use App\Scanner\Advisories\Osv\HttpOsvRecordSource;
 use App\Scanner\Advisories\Osv\OsvRecordSource;
 use App\Scanner\Advisories\Osv\OsvSource;
+use App\Scanner\Checks\ComposerAuditCheck;
 use App\Scanner\Checks\CookieFlagsCheck;
 use App\Scanner\Checks\ExposedPathsCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\TlsConfigCheck;
+use App\Scanner\Sbom\ComposerLockParser;
+use App\Scanner\Sbom\FilesystemManifestProvider;
+use App\Scanner\Sbom\ManifestProvider;
+use App\Scanner\Sbom\PackageLockParser;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\SocketCertificateFetcher;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +28,7 @@ class ScannerServiceProvider extends ServiceProvider
         SecurityHeadersCheck::class,
         CookieFlagsCheck::class,
         ExposedPathsCheck::class,
+        ComposerAuditCheck::class,
     ];
 
     public function register(): void
@@ -38,5 +44,12 @@ class ScannerServiceProvider extends ServiceProvider
         // Advisory ingest.
         $this->app->bind(OsvRecordSource::class, HttpOsvRecordSource::class);
         $this->app->tag([OsvSource::class], 'scanner.advisory_sources');
+
+        // SBOM manifest source.
+        $this->app->bind(ManifestProvider::class, fn () => new FilesystemManifestProvider(
+            new ComposerLockParser,
+            new PackageLockParser,
+            config('scanner.manifest_path'),
+        ));
     }
 }
