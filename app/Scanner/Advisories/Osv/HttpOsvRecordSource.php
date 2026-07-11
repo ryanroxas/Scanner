@@ -22,36 +22,42 @@ class HttpOsvRecordSource implements OsvRecordSource
     public function records(Ecosystem $ecosystem): iterable
     {
         $url = self::BASE.'/'.$ecosystem->osvName().'/all.zip';
-        $zipPath = tempnam(sys_get_temp_dir(), 'osv').'.zip';
-
-        $response = Http::timeout(120)->get($url);
-        if (! $response->successful()) {
-            throw new RuntimeException("OSV export download failed for {$ecosystem->osvName()}: HTTP {$response->status()}");
-        }
-        file_put_contents($zipPath, $response->body());
-
-        $zip = new ZipArchive;
-        if ($zip->open($zipPath) !== true) {
-            throw new RuntimeException("Could not open OSV export zip for {$ecosystem->osvName()}");
-        }
+        // tempnam() creates the file at the path it returns; use that path
+        // directly (ZipArchive does not require a .zip extension) so nothing
+        // is orphaned, and unlink it in the outer finally on every path.
+        $zipPath = tempnam(sys_get_temp_dir(), 'osv');
 
         try {
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $name = $zip->getNameIndex($i);
-                if ($name === false || ! str_ends_with($name, '.json')) {
-                    continue;
+            $response = Http::timeout(120)->get($url);
+            if (! $response->successful()) {
+                throw new RuntimeException("OSV export download failed for {$ecosystem->osvName()}: HTTP {$response->status()}");
+            }
+            file_put_contents($zipPath, $response->body());
+
+            $zip = new ZipArchive;
+            if ($zip->open($zipPath) !== true) {
+                throw new RuntimeException("Could not open OSV export zip for {$ecosystem->osvName()}");
+            }
+
+            try {
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $name = $zip->getNameIndex($i);
+                    if ($name === false || ! str_ends_with($name, '.json')) {
+                        continue;
+                    }
+                    $raw = $zip->getFromIndex($i);
+                    if ($raw === false) {
+                        continue;
+                    }
+                    $decoded = json_decode($raw, true);
+                    if (is_array($decoded)) {
+                        yield $decoded;
+                    }
                 }
-                $raw = $zip->getFromIndex($i);
-                if ($raw === false) {
-                    continue;
-                }
-                $decoded = json_decode($raw, true);
-                if (is_array($decoded)) {
-                    yield $decoded;
-                }
+            } finally {
+                $zip->close();
             }
         } finally {
-            $zip->close();
             @unlink($zipPath);
         }
     }

@@ -66,7 +66,9 @@ class OsvSource implements AdvisorySource
             ? strtolower((string) $record['database_specific']['severity'])
             : null;
 
-        $cvss = $record['severity'][0]['score'] ?? null;
+        $cvss = isset($record['severity'][0]['score'])
+            ? (string) $record['severity'][0]['score']
+            : null;
 
         return new AdvisoryData(
             source: 'osv',
