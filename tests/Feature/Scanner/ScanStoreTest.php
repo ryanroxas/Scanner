@@ -6,6 +6,9 @@ namespace Tests\Feature\Scanner;
 
 use App\Models\Store;
 use App\Scanner\ScanStore;
+use App\Scanner\Tls\CertificateFetcher;
+use App\Scanner\Tls\CertificateInfo;
+use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -24,9 +27,17 @@ class ScanStoreTest extends TestCase
 
         $store = Store::create(['name' => 'Vuln', 'primary_url' => 'https://vuln.test']);
 
+        $this->app->bind(CertificateFetcher::class, fn () => new class implements CertificateFetcher
+        {
+            public function fetch(string $host, int $port = 443): CertificateInfo
+            {
+                return new CertificateInfo(new DateTimeImmutable('+90 days'), $host);
+            }
+        });
+
         $scan = app(ScanStore::class)->execute($store);
 
-        $this->assertContains($scan->status, ['completed', 'completed_with_errors']);
+        $this->assertSame('completed', $scan->status);
         $this->assertGreaterThan(0, $scan->findings()->count());
         $this->assertDatabaseHas('findings', ['store_id' => $store->id, 'check_key' => 'security_headers']);
     }
