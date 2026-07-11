@@ -30,27 +30,19 @@ class ScanRunner
         $counts = [];
 
         foreach ($this->checks as $check) {
-            if (! $check->appliesTo($target)) {
-                continue;
-            }
-
             try {
-                $results = $check->run($target);
+                if (! $check->appliesTo($target)) {
+                    continue;
+                }
+
+                foreach ($check->run($target) as $finding) {
+                    $this->persist($target, $scan, $finding);
+                    $counts[$finding->severity->value] = ($counts[$finding->severity->value] ?? 0) + 1;
+                }
             } catch (Throwable $e) {
                 $hadError = true;
-                Log::warning('Scanner check failed', ['check' => $check->key(), 'error' => $e->getMessage()]);
-                $results = [new FindingData(
-                    $check->key(),
-                    Severity::Error,
-                    "Check {$check->key()} failed",
-                    ['exception' => $e->getMessage()],
-                    'check_error',
-                )];
-            }
-
-            foreach ($results as $finding) {
-                $this->persist($target, $scan, $finding);
-                $counts[$finding->severity->value] = ($counts[$finding->severity->value] ?? 0) + 1;
+                Log::warning('Scanner check failed', ['check' => $check->key(), 'exception' => $e]);
+                $this->persistError($target, $scan, $check->key(), $e, $counts);
             }
         }
 
@@ -61,6 +53,25 @@ class ScanRunner
         ]);
 
         return $scan;
+    }
+
+    /**
+     * @param  array<string,int>  $counts
+     */
+    private function persistError(StoreTarget $target, Scan $scan, string $checkKey, Throwable $e, array &$counts): void
+    {
+        try {
+            $this->persist($target, $scan, new FindingData(
+                $checkKey,
+                Severity::Error,
+                "Check {$checkKey} failed",
+                ['exception' => $e->getMessage()],
+                'check_error',
+            ));
+            $counts[Severity::Error->value] = ($counts[Severity::Error->value] ?? 0) + 1;
+        } catch (Throwable $inner) {
+            Log::error('Failed to persist scanner error finding', ['check' => $checkKey, 'exception' => $inner]);
+        }
     }
 
     private function persist(StoreTarget $target, Scan $scan, FindingData $f): void

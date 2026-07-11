@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner;
 
-use App\Models\Scan;
 use App\Models\Store;
 use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
@@ -29,10 +28,20 @@ class ScanRunnerTest extends TestCase
         $store = Store::create(['name' => 'A', 'primary_url' => 'https://a.test']);
         $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
-        $check = new class implements Check {
-            public function key(): string { return 'demo'; }
-            public function appliesTo(StoreTarget $t): bool { return true; }
-            public function run(StoreTarget $t): array {
+        $check = new class implements Check
+        {
+            public function key(): string
+            {
+                return 'demo';
+            }
+
+            public function appliesTo(StoreTarget $t): bool
+            {
+                return true;
+            }
+
+            public function run(StoreTarget $t): array
+            {
                 return [new FindingData('demo', Severity::High, 'Bad thing', ['x' => 1], 'bad')];
             }
         };
@@ -52,17 +61,39 @@ class ScanRunnerTest extends TestCase
         $store = Store::create(['name' => 'A', 'primary_url' => 'https://a.test']);
         $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
-        $ok = new class implements Check {
-            public function key(): string { return 'ok'; }
-            public function appliesTo(StoreTarget $t): bool { return true; }
-            public function run(StoreTarget $t): array {
+        $ok = new class implements Check
+        {
+            public function key(): string
+            {
+                return 'ok';
+            }
+
+            public function appliesTo(StoreTarget $t): bool
+            {
+                return true;
+            }
+
+            public function run(StoreTarget $t): array
+            {
                 return [new FindingData('ok', Severity::Low, 'Minor', [], 'minor')];
             }
         };
-        $boom = new class implements Check {
-            public function key(): string { return 'boom'; }
-            public function appliesTo(StoreTarget $t): bool { return true; }
-            public function run(StoreTarget $t): array { throw new RuntimeException('kaboom'); }
+        $boom = new class implements Check
+        {
+            public function key(): string
+            {
+                return 'boom';
+            }
+
+            public function appliesTo(StoreTarget $t): bool
+            {
+                return true;
+            }
+
+            public function run(StoreTarget $t): array
+            {
+                throw new RuntimeException('kaboom');
+            }
         };
 
         (new ScanRunner([$ok, $boom]))->run($this->target($store), $scan);
@@ -73,15 +104,75 @@ class ScanRunnerTest extends TestCase
         $this->assertDatabaseHas('findings', ['check_key' => 'boom', 'severity' => 'error']);
     }
 
+    public function test_isolates_applies_to_failures_and_still_runs_remaining_checks(): void
+    {
+        $store = Store::create(['name' => 'A', 'primary_url' => 'https://a.test']);
+        $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
+
+        $boomApplies = new class implements Check
+        {
+            public function key(): string
+            {
+                return 'boom_applies';
+            }
+
+            public function appliesTo(StoreTarget $t): bool
+            {
+                throw new RuntimeException('applies boom');
+            }
+
+            public function run(StoreTarget $t): array
+            {
+                return [];
+            }
+        };
+        $ok = new class implements Check
+        {
+            public function key(): string
+            {
+                return 'ok';
+            }
+
+            public function appliesTo(StoreTarget $t): bool
+            {
+                return true;
+            }
+
+            public function run(StoreTarget $t): array
+            {
+                return [new FindingData('ok', Severity::Low, 'Minor', [], 'minor')];
+            }
+        };
+
+        (new ScanRunner([$boomApplies, $ok]))->run($this->target($store), $scan);
+
+        $scan->refresh();
+        $this->assertSame('completed_with_errors', $scan->status);
+        $this->assertDatabaseHas('findings', ['check_key' => 'boom_applies', 'severity' => 'error']);
+        $this->assertDatabaseHas('findings', ['check_key' => 'ok']);
+    }
+
     public function test_skips_checks_that_do_not_apply(): void
     {
         $store = Store::create(['name' => 'A', 'primary_url' => 'https://a.test']);
         $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
-        $skip = new class implements Check {
-            public function key(): string { return 'skip'; }
-            public function appliesTo(StoreTarget $t): bool { return false; }
-            public function run(StoreTarget $t): array { throw new RuntimeException('should not run'); }
+        $skip = new class implements Check
+        {
+            public function key(): string
+            {
+                return 'skip';
+            }
+
+            public function appliesTo(StoreTarget $t): bool
+            {
+                return false;
+            }
+
+            public function run(StoreTarget $t): array
+            {
+                throw new RuntimeException('should not run');
+            }
         };
 
         (new ScanRunner([$skip]))->run($this->target($store), $scan);
