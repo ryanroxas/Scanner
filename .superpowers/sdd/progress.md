@@ -16,8 +16,8 @@ Branch policy: implementation must run on a feature branch, NOT main.
 4. Start at Task 1; append `Task N: complete (...)` lines here as each review passes.
 
 ## Tasks (none complete)
-- [ ] Task 1: Scaffold Laravel app + Severity enum + config
-- [ ] Task 2: Migrations & models (5 tables)
+- [x] Task 1: Scaffold Laravel app + Severity enum + config
+- [x] Task 2: Migrations & models (5 tables)
 - [ ] Task 3: StoreTarget / FindingData / Check interface
 - [ ] Task 4: ScanRunner (orchestration + failure isolation)
 - [ ] Task 5: Prober + SecurityHeadersCheck
@@ -26,3 +26,6 @@ Branch policy: implementation must run on a feature branch, NOT main.
 - [ ] Task 8: TlsConfigCheck + CertificateFetcher
 - [ ] Task 9: Wire tagged checks + ScanStore action
 - [ ] Task 10: scanner:scan command + full-suite green
+
+Task 1: complete (commit 4828d15, review clean)
+Task 2: complete (commit a0640af, review clean; minor: brief-inherited redundant findings.store_id/scan_id index  14 defer to final review)
