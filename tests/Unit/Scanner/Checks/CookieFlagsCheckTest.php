@@ -16,7 +16,7 @@ class CookieFlagsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response('ok', 200, ['Set-Cookie' => $setCookies])]);
 
-        return (new CookieFlagsCheck(new Prober()))->run(new StoreTarget(1, 'https://a.test'));
+        return (new CookieFlagsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
     }
 
     public function test_flags_missing_flags_on_insecure_cookie(): void
@@ -34,5 +34,15 @@ class CookieFlagsCheckTest extends TestCase
         $findings = $this->runCheck(['session=abc; Path=/; Secure; HttpOnly; SameSite=Lax']);
 
         $this->assertSame([], $findings);
+    }
+
+    public function test_value_containing_flag_substring_is_not_mistaken_for_the_attribute(): void
+    {
+        $findings = $this->runCheck(['token=insecure_value; Path=/']);
+        $ids = array_map(fn ($f) => $f->identity, $findings);
+
+        $this->assertContains('token:Secure', $ids);
+        $this->assertContains('token:HttpOnly', $ids);
+        $this->assertContains('token:SameSite', $ids);
     }
 }

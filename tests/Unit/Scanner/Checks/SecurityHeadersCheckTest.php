@@ -16,7 +16,7 @@ class SecurityHeadersCheckTest extends TestCase
     private function runCheck(array $headers): array
     {
         Http::fake(['*' => Http::response('ok', 200, $headers)]);
-        $check = new SecurityHeadersCheck(new Prober());
+        $check = new SecurityHeadersCheck(new Prober);
 
         return $check->run(new StoreTarget(1, 'https://a.test'));
     }

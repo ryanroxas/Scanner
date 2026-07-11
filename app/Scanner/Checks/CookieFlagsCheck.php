@@ -27,15 +27,15 @@ class CookieFlagsCheck implements Check
     public function run(StoreTarget $target): array
     {
         $response = $this->prober->fetch($target->url);
-
-        // Set-Cookie can appear multiple times; normalise to an array of header lines.
-        $cookies = $response->getHeader('Set-Cookie');
         $findings = [];
 
-        foreach ($cookies as $line) {
-            $name = trim(explode('=', $line, 2)[0]);
+        foreach ($response->getHeader('Set-Cookie') as $line) {
+            $segments = array_map('trim', explode(';', $line));
+            $name = trim(explode('=', $segments[0], 2)[0]);
+            $attributes = array_slice($segments, 1);
+
             foreach (['Secure', 'HttpOnly', 'SameSite'] as $flag) {
-                if (stripos($line, $flag) === false) {
+                if (! $this->hasAttribute($attributes, $flag)) {
                     $findings[] = new FindingData(
                         $this->key(),
                         Severity::Medium,
@@ -48,5 +48,26 @@ class CookieFlagsCheck implements Check
         }
 
         return $findings;
+    }
+
+    /**
+     * A cookie attribute is either valueless (Secure, HttpOnly) or key=value
+     * (SameSite=Lax). Match the attribute's name token exactly, case-insensitively,
+     * so a flag substring appearing in the cookie's value can never be mistaken
+     * for the attribute being present.
+     *
+     * @param  string[]  $attributes
+     */
+    private function hasAttribute(array $attributes, string $flag): bool
+    {
+        $flag = strtolower($flag);
+
+        foreach ($attributes as $attribute) {
+            if (strtolower(trim(explode('=', $attribute, 2)[0])) === $flag) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
