@@ -16,8 +16,10 @@ class TlsConfigCheckTest extends TestCase
 {
     private function fetcherReturning(DateTimeImmutable $notAfter): CertificateFetcher
     {
-        return new class($notAfter) implements CertificateFetcher {
+        return new class($notAfter) implements CertificateFetcher
+        {
             public function __construct(private DateTimeImmutable $notAfter) {}
+
             public function fetch(string $host, int $port = 443): CertificateInfo
             {
                 return new CertificateInfo($this->notAfter, $host);

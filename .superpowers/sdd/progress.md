@@ -24,8 +24,8 @@ Branch policy: implementation must run on a feature branch, NOT main.
 - [x] Task 6: CookieFlagsCheck [+false-negative fix]
 - [x] Task 7: ExposedPathsCheck
 - [x] Task 8: TlsConfigCheck + CertificateFetcher
-- [ ] Task 9: Wire tagged checks + ScanStore action
-- [ ] Task 10: scanner:scan command + full-suite green
+- [x] Task 9: Wire tagged checks + ScanStore action [+hermetic test fix]
+- [x] Task 10: scanner:scan command + full-suite green
 
 Task 1: complete (commit 4828d15, review clean)
 Task 2: complete (commit a0640af, review clean; minor: brief-inherited redundant findings.store_id/scan_id index  14 defer to final review)
@@ -37,3 +37,5 @@ Task 6: complete (commit 497e35a + fix 69ba6f3, re-review clean; fixed Set-Cooki
 Task 7: complete (commit b5eb604, review clean; minor for final review: broaden soft-404 heuristic  14 currently over-reports, safe direction)
 Task 8: complete (commit 6e1ab18 + fix 7afddca, review clean; added openssl_x509_parse false guard)
 NOTE for final: test files under tests/Unit/Scanner/Checks trip pint --test (anonymous-class style)  14 run a pint pass on tests/ before ship.
+Task 9: complete (commit 96884b2 + fix 1ed4776, review clean; made feature test hermetic  14 fake CertificateFetcher, strict completed)
+Task 10: complete (commit 5ba1ee9, review clean; full suite 26/26)

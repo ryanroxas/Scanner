@@ -20,7 +20,7 @@ class ExposedPathsCheckTest extends TestCase
             '*' => Http::response('Not Found', 404),
         ]);
 
-        $findings = (new ExposedPathsCheck(new Prober()))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
         $env = collect($findings)->firstWhere('identity', '.env');
 
         $this->assertNotNull($env);
@@ -31,7 +31,7 @@ class ExposedPathsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response('Not Found', 404)]);
 
-        $findings = (new ExposedPathsCheck(new Prober()))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
 
         $this->assertSame([], $findings);
     }
@@ -40,7 +40,7 @@ class ExposedPathsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response('<html><body>Page not found</body></html>', 200)]);
 
-        $findings = (new ExposedPathsCheck(new Prober()))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
 
         $this->assertSame([], $findings);
     }
