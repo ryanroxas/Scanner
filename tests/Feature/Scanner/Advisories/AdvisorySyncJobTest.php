@@ -21,7 +21,8 @@ class AdvisorySyncJobTest extends TestCase
 
     private function fakeSource(): AdvisorySource
     {
-        return new class implements AdvisorySource {
+        return new class implements AdvisorySource
+        {
             public function fetch(Ecosystem $ecosystem): iterable
             {
                 yield new AdvisoryData(
@@ -35,7 +36,7 @@ class AdvisorySyncJobTest extends TestCase
     public function test_syncs_all_sources_and_ecosystems_into_cache(): void
     {
         $job = new AdvisorySyncJob([Ecosystem::Composer, Ecosystem::Npm]);
-        $outcome = $job->handle([$this->fakeSource()], new AdvisoryRepository());
+        $outcome = $job->handle([$this->fakeSource()], new AdvisoryRepository);
 
         $this->assertSame(2, Advisory::count());
         $this->assertDatabaseHas('advisory_cache', ['external_id' => 'OSV-composer', 'ecosystem' => 'composer']);
@@ -45,7 +46,8 @@ class AdvisorySyncJobTest extends TestCase
 
     public function test_one_failing_source_ecosystem_does_not_abort_others_or_wipe_cache(): void
     {
-        $flaky = new class implements AdvisorySource {
+        $flaky = new class implements AdvisorySource
+        {
             public function fetch(Ecosystem $ecosystem): iterable
             {
                 if ($ecosystem === Ecosystem::Composer) {
@@ -55,7 +57,7 @@ class AdvisorySyncJobTest extends TestCase
             }
         };
 
-        $outcome = (new AdvisorySyncJob([Ecosystem::Composer, Ecosystem::Npm]))->handle([$flaky], new AdvisoryRepository());
+        $outcome = (new AdvisorySyncJob([Ecosystem::Composer, Ecosystem::Npm]))->handle([$flaky], new AdvisoryRepository);
 
         // npm still synced despite composer throwing.
         $this->assertDatabaseHas('advisory_cache', ['external_id' => 'OSV-ok', 'ecosystem' => 'npm']);

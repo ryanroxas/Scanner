@@ -13,7 +13,7 @@ class ComposerVersionComparatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->cmp = new ComposerVersionComparator();
+        $this->cmp = new ComposerVersionComparator;
     }
 
     public function test_orders_release_versions(): void

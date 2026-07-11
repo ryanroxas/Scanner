@@ -13,7 +13,7 @@ class NpmVersionComparatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->cmp = new NpmVersionComparator();
+        $this->cmp = new NpmVersionComparator;
     }
 
     public function test_orders_core_versions(): void

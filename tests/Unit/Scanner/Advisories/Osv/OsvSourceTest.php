@@ -13,7 +13,8 @@ class OsvSourceTest extends TestCase
 {
     private function sourceYielding(array ...$records): OsvSource
     {
-        $fake = new class($records) implements OsvRecordSource {
+        $fake = new class($records) implements OsvRecordSource
+        {
             public function __construct(private array $records) {}
 
             public function records(Ecosystem $eco): iterable

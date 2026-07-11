@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Advisories;
 
+use App\Models\Advisory;
 use App\Scanner\Advisories\AdvisoryData;
 use App\Scanner\Advisories\AdvisoryRepository;
 use App\Scanner\Versions\Ecosystem;
@@ -33,7 +34,7 @@ class AdvisoryRepositoryTest extends TestCase
 
     public function test_upsert_persists_normalized_row(): void
     {
-        (new AdvisoryRepository())->upsert($this->advisory());
+        (new AdvisoryRepository)->upsert($this->advisory());
 
         $this->assertDatabaseHas('advisory_cache', [
             'source' => 'osv',
@@ -43,7 +44,7 @@ class AdvisoryRepositoryTest extends TestCase
             'severity' => 'high',
         ]);
 
-        $row = \App\Models\Advisory::first();
+        $row = Advisory::first();
         $this->assertSame([['introduced' => '6.0.0', 'fixed' => '6.2.7', 'fixed_inclusive' => false]], $row->affected_ranges);
         $this->assertSame(['6.2.7'], $row->fixed_versions);
         $this->assertNotNull($row->synced_at);
@@ -51,11 +52,11 @@ class AdvisoryRepositoryTest extends TestCase
 
     public function test_upsert_is_idempotent(): void
     {
-        $repo = new AdvisoryRepository();
+        $repo = new AdvisoryRepository;
         $repo->upsert($this->advisory('first'));
         $repo->upsert($this->advisory('updated'));
 
-        $this->assertSame(1, \App\Models\Advisory::count());
-        $this->assertSame('updated', \App\Models\Advisory::first()->summary);
+        $this->assertSame(1, Advisory::count());
+        $this->assertSame('updated', Advisory::first()->summary);
     }
 }

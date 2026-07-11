@@ -17,7 +17,7 @@ class VersionMatcherTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->matcher = new VersionMatcher(new ComposerVersionComparator(), new NpmVersionComparator());
+        $this->matcher = new VersionMatcher(new ComposerVersionComparator, new NpmVersionComparator);
     }
 
     public function test_introduced_inclusive_fixed_exclusive(): void
