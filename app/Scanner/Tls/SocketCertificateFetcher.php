@@ -29,6 +29,11 @@ class SocketCertificateFetcher implements CertificateFetcher
         fclose($client);
 
         $cert = openssl_x509_parse($params['options']['ssl']['peer_certificate']);
+
+        if ($cert === false) {
+            throw new RuntimeException("Failed to parse TLS certificate for {$host}");
+        }
+
         $notAfter = (new DateTimeImmutable)->setTimestamp((int) $cert['validTo_time_t']);
 
         return new CertificateInfo($notAfter, $cert['subject']['CN'] ?? $host);
