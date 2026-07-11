@@ -30,6 +30,8 @@ class ScanRunner
         $counts = [];
 
         foreach ($this->checks as $check) {
+            $key = $check->key();
+
             try {
                 if (! $check->appliesTo($target)) {
                     continue;
@@ -41,8 +43,8 @@ class ScanRunner
                 }
             } catch (Throwable $e) {
                 $hadError = true;
-                Log::warning('Scanner check failed', ['check' => $check->key(), 'exception' => $e]);
-                $this->persistError($target, $scan, $check->key(), $e, $counts);
+                Log::warning('Scanner check failed', ['check' => $key, 'exception' => $e]);
+                $this->persistError($target, $scan, $key, $e, $counts);
             }
         }
 

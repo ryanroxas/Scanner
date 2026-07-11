@@ -27,6 +27,7 @@ class SecurityHeadersCheck implements Check
     public function run(StoreTarget $target): array
     {
         $response = $this->prober->fetch($target->url);
+        $csp = $response->header('Content-Security-Policy');
         $findings = [];
 
         $checks = [
@@ -38,6 +39,10 @@ class SecurityHeadersCheck implements Check
         ];
 
         foreach ($checks as [$identity, $header, $severity, $title]) {
+            if ($identity === 'x_frame_options' && stripos($csp, 'frame-ancestors') !== false) {
+                continue;
+            }
+
             if ($response->header($header) === '') {
                 $findings[] = new FindingData($this->key(), $severity, $title, ['header' => $header], $identity);
             }

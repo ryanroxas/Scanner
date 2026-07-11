@@ -41,6 +41,18 @@ class SecurityHeadersCheckTest extends TestCase
         $this->assertSame(Severity::High, $hsts->severity);
     }
 
+    public function test_no_x_frame_options_finding_when_csp_frame_ancestors_present(): void
+    {
+        $findings = $this->runCheck([
+            'Content-Security-Policy' => "frame-ancestors 'none'",
+        ]);
+        $keys = array_map(fn ($f) => $f->identity, $findings);
+
+        $this->assertNotContains('x_frame_options', $keys);
+        $this->assertNotContains('csp', $keys);
+        $this->assertContains('hsts', $keys);
+    }
+
     public function test_no_findings_when_all_headers_present(): void
     {
         $findings = $this->runCheck([

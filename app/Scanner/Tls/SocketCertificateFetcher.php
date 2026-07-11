@@ -11,6 +11,9 @@ class SocketCertificateFetcher implements CertificateFetcher
 {
     public function fetch(string $host, int $port = 443): CertificateInfo
     {
+        // verify_peer is intentionally false: this is a passive expiry/CN inspector, so we must complete the
+        // handshake even against expired/self-signed/mis-issued certs to REPORT them. No trust decision is
+        // made on this connection.
         $context = stream_context_create(['ssl' => ['capture_peer_cert' => true, 'verify_peer' => false]]);
         $client = @stream_socket_client(
             "ssl://{$host}:{$port}",

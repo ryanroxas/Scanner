@@ -27,15 +27,16 @@ class ScanStoreCommand extends Command
         $this->info("Scanning {$store->name} ({$store->primary_url})...");
         $scan = $scanStore->execute($store);
 
-        $rows = $scan->findings()
-            ->get()
+        $findings = $scan->findings()->get();
+
+        $rows = $findings
             ->sortByDesc(fn ($f) => $f->severity->rank())
             ->map(fn ($f) => [$f->severity->value, $f->check_key, $f->title])
             ->values()
             ->all();
 
         $this->table(['Severity', 'Check', 'Finding'], $rows);
-        $this->info("Status: {$scan->status} | ".$scan->findings()->count().' finding(s)');
+        $this->info("Status: {$scan->status} | ".$findings->count().' finding(s)');
 
         return self::SUCCESS;
     }
