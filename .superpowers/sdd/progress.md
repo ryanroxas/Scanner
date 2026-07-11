@@ -10,7 +10,7 @@ Branch policy: implementation must run on a feature branch, NOT main.
 - User chose to provision the environment themselves, then resume.
 
 ## To resume
-1. Ensure `php` (8.3+) and `composer` are on PATH (verify: `php -v && composer -V`).
+1. Ensure `php` (8.4.x) and `composer` (2.x) are on PATH (verify: `php -v && composer -V`).
 2. Create a feature branch off main (e.g. `git switch -c feat/scanner-mvp`).
 3. Re-invoke superpowers:subagent-driven-development against the plan above.
 4. Start at Task 1; append `Task N: complete (...)` lines here as each review passes.

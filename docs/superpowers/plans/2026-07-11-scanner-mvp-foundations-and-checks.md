@@ -6,11 +6,11 @@
 
 **Architecture:** A native Laravel module (`app/Scanner/`) with two clean seams — a `Check` interface (each check is an isolated class) and a `ScanRunner` that only orchestrates checks, never making network calls itself. Checks fetch targets through an injectable `Prober` (HTTP) or `CertificateFetcher` (TLS), both fakeable, so every check is deterministically unit-testable with no live network. This plan implements the foundations (5 tables, models, config), the engine, and the first tranche of Tier 1 passive checks, wired to an artisan on-demand command.
 
-**Tech Stack:** PHP 8.3+, Laravel 12, PHPUnit (Laravel default), SQLite in-memory for tests, Laravel HTTP client (`Http::fake()` for check tests).
+**Tech Stack:** PHP 8.4 (Laravel 13's recommended runtime; PHP 8.5 exists but the framework ecosystem isn't fully ready as of 2026-07), Laravel 13.x, PHPUnit 12 (ships with Laravel 13), SQLite in-memory for tests, Laravel HTTP client (`Http::fake()` for check tests). Pin nothing below these floors so the project stays on supported, updatable versions.
 
 ## Global Constraints
 
-- **PHP 8.3+, Laravel 12.** Use `declare(strict_types=1);` in all module files.
+- **PHP 8.4+, Laravel 13.x, PHPUnit 12.** Use `declare(strict_types=1);` in all module files.
 - **Passive only.** Checks may issue GET/HEAD requests a normal browser would; NO payloads, NO auth attempts, NO writes to the target. A reviewer must reject any check that sends anything intrusive.
 - **Fail loud, never a false clean.** A check that errors emits an `error`-severity finding; the scan is marked `completed_with_errors`. Never swallow an exception into a silent pass.
 - **All module code under namespace `App\Scanner\`.** Eloquent models under `App\Models\`. This keeps the module copy-portable into the real control-plane later.
@@ -35,13 +35,14 @@
 Run (installs into the existing git repo without clobbering `.git`):
 ```bash
 cd /home/ryan/Claude/Scanner
-composer create-project laravel/laravel . "^12.0" --no-interaction
+composer create-project laravel/laravel . "^13.0" --no-interaction
 ```
 If composer refuses because the directory is non-empty, scaffold in a temp dir and move files in:
 ```bash
-composer create-project laravel/laravel /tmp/laravel-scaffold "^12.0" --no-interaction
+composer create-project laravel/laravel /tmp/laravel-scaffold "^13.0" --no-interaction
 cp -a /tmp/laravel-scaffold/. /home/ryan/Claude/Scanner/ && rm -rf /tmp/laravel-scaffold
 ```
+Confirm the runtime before proceeding: `php -v` must report 8.4.x and `composer show laravel/framework` must report 13.x.
 
 - [ ] **Step 2: Configure the test database to SQLite in-memory**
 
