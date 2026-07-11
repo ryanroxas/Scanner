@@ -10,6 +10,7 @@ use App\Scanner\Advisories\Osv\OsvSource;
 use App\Scanner\Checks\ComposerAuditCheck;
 use App\Scanner\Checks\CookieFlagsCheck;
 use App\Scanner\Checks\ExposedPathsCheck;
+use App\Scanner\Checks\NpmAuditCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\TlsConfigCheck;
 use App\Scanner\Sbom\ComposerLockParser;
@@ -29,6 +30,7 @@ class ScannerServiceProvider extends ServiceProvider
         CookieFlagsCheck::class,
         ExposedPathsCheck::class,
         ComposerAuditCheck::class,
+        NpmAuditCheck::class,
     ];
 
     public function register(): void
