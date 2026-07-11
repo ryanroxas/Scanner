@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Scanner\Advisories;
 
 use App\Models\Advisory;
+use App\Scanner\Versions\Ecosystem;
+use App\Scanner\Versions\VersionRange;
 
 class AdvisoryRepository
 {
@@ -34,5 +36,34 @@ class AdvisoryRepository
                 'synced_at' => now(),
             ],
         );
+    }
+
+    /**
+     * @return CachedAdvisory[]
+     */
+    public function forPackage(Ecosystem $ecosystem, string $package): array
+    {
+        return Advisory::query()
+            ->where('ecosystem', $ecosystem->value)
+            ->where('package', $package)
+            ->get()
+            ->map(fn (Advisory $row) => new CachedAdvisory(
+                id: $row->id,
+                externalId: $row->external_id,
+                severity: $row->severity,
+                cvss: $row->cvss,
+                summary: $row->summary,
+                references: $row->references ?? [],
+                ranges: array_map(
+                    fn (array $r) => new VersionRange(
+                        $r['introduced'] ?? null,
+                        $r['fixed'] ?? null,
+                        $r['fixed_inclusive'] ?? false,
+                    ),
+                    $row->affected_ranges ?? [],
+                ),
+                fixedVersions: $row->fixed_versions ?? [],
+            ))
+            ->all();
     }
 }

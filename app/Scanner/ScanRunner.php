@@ -84,6 +84,7 @@ class ScanRunner
             'severity' => $f->severity,
             'title' => $f->title,
             'detail' => $f->detail,
+            'advisory_id' => $f->advisoryId,
             'fingerprint' => sha1($f->checkKey.'|'.$target->url.'|'.$f->identity),
             'first_seen_at' => now(),
         ]);
