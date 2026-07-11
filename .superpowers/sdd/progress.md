@@ -18,8 +18,8 @@ Branch policy: implementation must run on a feature branch, NOT main.
 ## Tasks (none complete)
 - [x] Task 1: Scaffold Laravel app + Severity enum + config
 - [x] Task 2: Migrations & models (5 tables)
-- [ ] Task 3: StoreTarget / FindingData / Check interface
-- [ ] Task 4: ScanRunner (orchestration + failure isolation)
+- [x] Task 3: StoreTarget / FindingData / Check interface
+- [x] Task 4: ScanRunner (orchestration + failure isolation)
 - [ ] Task 5: Prober + SecurityHeadersCheck
 - [ ] Task 6: CookieFlagsCheck
 - [ ] Task 7: ExposedPathsCheck
@@ -29,3 +29,5 @@ Branch policy: implementation must run on a feature branch, NOT main.
 
 Task 1: complete (commit 4828d15, review clean)
 Task 2: complete (commit a0640af, review clean; minor: brief-inherited redundant findings.store_id/scan_id index  14 defer to final review)
+Task 3: complete (commit 14fbbba, review clean)
+Task 4: complete (commit 9aa8ea0, review clean)
