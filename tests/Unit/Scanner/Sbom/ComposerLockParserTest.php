@@ -22,7 +22,7 @@ class ComposerLockParserTest extends TestCase
             ],
         ]);
 
-        $packages = (new ComposerLockParser())->parse($json);
+        $packages = (new ComposerLockParser)->parse($json);
 
         $this->assertCount(3, $packages);
         $this->assertSame(Ecosystem::Composer, $packages[0]->ecosystem);
@@ -42,7 +42,7 @@ class ComposerLockParserTest extends TestCase
             ],
         ]);
 
-        $packages = (new ComposerLockParser())->parse($json);
+        $packages = (new ComposerLockParser)->parse($json);
 
         $this->assertCount(1, $packages);
         $this->assertSame('acme/ok', $packages[0]->name);
@@ -50,7 +50,7 @@ class ComposerLockParserTest extends TestCase
 
     public function test_non_json_yields_empty(): void
     {
-        $this->assertSame([], (new ComposerLockParser())->parse('not json {'));
-        $this->assertSame([], (new ComposerLockParser())->parse(''));
+        $this->assertSame([], (new ComposerLockParser)->parse('not json {'));
+        $this->assertSame([], (new ComposerLockParser)->parse(''));
     }
 }
