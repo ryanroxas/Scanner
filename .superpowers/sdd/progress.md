@@ -35,3 +35,5 @@ Task 4: complete (commits 9aa8ea0 + fix bc2f80d, re-review clean; minor for fina
 Task 5: complete (commit 7480b81, review clean; note: PHPUnit 12 final TestCase::run() forces test helper rename run()->runCheck()  14 applies to Tasks 6,7 too)
 Task 6: complete (commit 497e35a + fix 69ba6f3, re-review clean; fixed Set-Cookie substring false-negative via attribute parsing)
 Task 7: complete (commit b5eb604, review clean; minor for final review: broaden soft-404 heuristic  14 currently over-reports, safe direction)
+Task 8: complete (commit 6e1ab18 + fix 7afddca, review clean; added openssl_x509_parse false guard)
+NOTE for final: test files under tests/Unit/Scanner/Checks trip pint --test (anonymous-class style)  14 run a pint pass on tests/ before ship.
