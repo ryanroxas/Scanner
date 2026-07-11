@@ -47,7 +47,7 @@ class OsvSource implements AdvisorySource
             }
 
             foreach ($byPackage as $package => $data) {
-                yield $this->buildAdvisory($record, $ecosystem, $package, $data['ranges'], $data['fixed']);
+                yield $this->buildAdvisory($record, $ecosystem, (string) $package, $data['ranges'], $data['fixed']);
             }
         }
     }

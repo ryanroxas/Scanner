@@ -143,4 +143,23 @@ class OsvSourceTest extends TestCase
         $this->assertSame('foo', $out[0]->package);
         $this->assertCount(2, $out[0]->ranges);
     }
+
+    public function test_handles_numeric_package_name_without_crashing(): void
+    {
+        $record = [
+            'id' => 'GHSA-numeric',
+            'affected' => [[
+                'package' => ['ecosystem' => 'npm', 'name' => '123'],
+                'ranges' => [[
+                    'type' => 'SEMVER',
+                    'events' => [['introduced' => '1.0.0'], ['fixed' => '1.2.0']],
+                ]],
+            ]],
+        ];
+
+        $out = iterator_to_array($this->sourceYielding($record)->fetch(Ecosystem::Npm));
+
+        $this->assertCount(1, $out);
+        $this->assertSame('123', $out[0]->package);
+    }
 }
