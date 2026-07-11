@@ -15,5 +15,6 @@ final readonly class FindingData
         public string $title,
         public array $detail,
         public string $identity,
+        public ?int $advisoryId = null,
     ) {}
 }
