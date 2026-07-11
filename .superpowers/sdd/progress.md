@@ -22,8 +22,8 @@ Branch policy: implementation must run on a feature branch, NOT main.
 - [x] Task 4: ScanRunner (orchestration + failure isolation)
 - [x] Task 5: Prober + SecurityHeadersCheck
 - [x] Task 6: CookieFlagsCheck [+false-negative fix]
-- [ ] Task 7: ExposedPathsCheck
-- [ ] Task 8: TlsConfigCheck + CertificateFetcher
+- [x] Task 7: ExposedPathsCheck
+- [x] Task 8: TlsConfigCheck + CertificateFetcher
 - [ ] Task 9: Wire tagged checks + ScanStore action
 - [ ] Task 10: scanner:scan command + full-suite green
 
@@ -34,3 +34,4 @@ Task 4: complete (commit 9aa8ea0, review clean)
 Task 4: complete (commits 9aa8ea0 + fix bc2f80d, re-review clean; minor for final review: hoist $check->key() to a local in the catch block (app/Scanner/ScanRunner.php))
 Task 5: complete (commit 7480b81, review clean; note: PHPUnit 12 final TestCase::run() forces test helper rename run()->runCheck()  14 applies to Tasks 6,7 too)
 Task 6: complete (commit 497e35a + fix 69ba6f3, re-review clean; fixed Set-Cookie substring false-negative via attribute parsing)
+Task 7: complete (commit b5eb604, review clean; minor for final review: broaden soft-404 heuristic  14 currently over-reports, safe direction)

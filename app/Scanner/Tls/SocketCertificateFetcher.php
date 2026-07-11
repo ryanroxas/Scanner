@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Scanner\Tls;
+
+use DateTimeImmutable;
+use RuntimeException;
+
+class SocketCertificateFetcher implements CertificateFetcher
+{
+    public function fetch(string $host, int $port = 443): CertificateInfo
+    {
+        $context = stream_context_create(['ssl' => ['capture_peer_cert' => true, 'verify_peer' => false]]);
+        $client = @stream_socket_client(
+            "ssl://{$host}:{$port}",
+            $errno,
+            $errstr,
+            (float) config('scanner.http_timeout', 10),
+            STREAM_CLIENT_CONNECT,
+            $context,
+        );
+
+        if ($client === false) {
+            throw new RuntimeException("TLS connect to {$host}:{$port} failed: {$errstr}");
+        }
+
+        $params = stream_context_get_params($client);
+        fclose($client);
+
+        $cert = openssl_x509_parse($params['options']['ssl']['peer_certificate']);
+        $notAfter = (new DateTimeImmutable)->setTimestamp((int) $cert['validTo_time_t']);
+
+        return new CertificateInfo($notAfter, $cert['subject']['CN'] ?? $host);
+    }
+}
