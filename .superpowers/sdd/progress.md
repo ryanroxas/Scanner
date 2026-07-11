@@ -20,8 +20,8 @@ Branch policy: implementation must run on a feature branch, NOT main.
 - [x] Task 2: Migrations & models (5 tables)
 - [x] Task 3: StoreTarget / FindingData / Check interface
 - [x] Task 4: ScanRunner (orchestration + failure isolation)
-- [ ] Task 5: Prober + SecurityHeadersCheck
-- [ ] Task 6: CookieFlagsCheck
+- [x] Task 5: Prober + SecurityHeadersCheck
+- [x] Task 6: CookieFlagsCheck [+false-negative fix]
 - [ ] Task 7: ExposedPathsCheck
 - [ ] Task 8: TlsConfigCheck + CertificateFetcher
 - [ ] Task 9: Wire tagged checks + ScanStore action
@@ -31,3 +31,6 @@ Task 1: complete (commit 4828d15, review clean)
 Task 2: complete (commit a0640af, review clean; minor: brief-inherited redundant findings.store_id/scan_id index  14 defer to final review)
 Task 3: complete (commit 14fbbba, review clean)
 Task 4: complete (commit 9aa8ea0, review clean)
+Task 4: complete (commits 9aa8ea0 + fix bc2f80d, re-review clean; minor for final review: hoist $check->key() to a local in the catch block (app/Scanner/ScanRunner.php))
+Task 5: complete (commit 7480b81, review clean; note: PHPUnit 12 final TestCase::run() forces test helper rename run()->runCheck()  14 applies to Tasks 6,7 too)
+Task 6: complete (commit 497e35a + fix 69ba6f3, re-review clean; fixed Set-Cookie substring false-negative via attribute parsing)
