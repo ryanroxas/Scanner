@@ -33,6 +33,9 @@ abstract class SbomAuditCheck implements Check
         return true;
     }
 
+    /**
+     * @return FindingData[]
+     */
     public function run(StoreTarget $target): array
     {
         $manifest = $this->manifests->manifestFor($target);

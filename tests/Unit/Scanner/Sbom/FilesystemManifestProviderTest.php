@@ -57,4 +57,35 @@ class FilesystemManifestProviderTest extends TestCase
         $manifest = $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
         $this->assertNull($manifest);
     }
+
+    public function test_returns_manifest_with_only_composer_when_npm_absent(): void
+    {
+        file_put_contents($this->base.'/7/composer.lock', json_encode([
+            'packages' => [['name' => 'acme/orm', 'version' => '1.2.0']],
+        ]));
+
+        $manifest = $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
+
+        $this->assertNotNull($manifest);
+        $this->assertCount(1, $manifest->packagesFor(Ecosystem::Composer));
+        $this->assertCount(0, $manifest->packagesFor(Ecosystem::Npm));
+    }
+
+    public function test_throws_when_a_present_lockfile_cannot_be_read(): void
+    {
+        if (! function_exists('posix_getuid') || posix_getuid() === 0) {
+            $this->markTestSkipped('chmod-based unreadable-file test is unreliable as root.');
+        }
+
+        $path = $this->base.'/7/composer.lock';
+        file_put_contents($path, '{"packages":[]}');
+        chmod($path, 0000);
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
+        } finally {
+            chmod($path, 0644); // ensure tearDown can unlink it
+        }
+    }
 }

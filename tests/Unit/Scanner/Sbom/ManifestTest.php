@@ -33,4 +33,19 @@ class ManifestTest extends TestCase
     {
         $this->assertSame([], (new Manifest([]))->packagesFor(Ecosystem::Composer));
     }
+
+    public function test_packages_for_dedupes_by_name_and_version(): void
+    {
+        $manifest = new Manifest([
+            new Package(Ecosystem::Npm, 'lodash', '4.17.20'),
+            new Package(Ecosystem::Npm, 'lodash', '4.17.20'),   // exact duplicate -> collapse
+            new Package(Ecosystem::Npm, 'lodash', '4.17.21'),   // different version -> kept
+        ]);
+
+        $npm = $manifest->packagesFor(Ecosystem::Npm);
+
+        $this->assertCount(2, $npm);
+        $this->assertSame('4.17.20', $npm[0]->version);
+        $this->assertSame('4.17.21', $npm[1]->version);
+    }
 }

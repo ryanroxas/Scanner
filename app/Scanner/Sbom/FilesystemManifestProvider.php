@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Scanner\Sbom;
 
 use App\Scanner\StoreTarget;
+use RuntimeException;
 
 /**
  * Reads lockfiles the control-plane has staged per store on local disk. Thin
@@ -29,13 +30,21 @@ class FilesystemManifestProvider implements ManifestProvider
         $composerLock = "{$dir}/composer.lock";
         if (is_file($composerLock)) {
             $found = true;
-            $packages = array_merge($packages, $this->composer->parse((string) file_get_contents($composerLock)));
+            $contents = file_get_contents($composerLock);
+            if ($contents === false) {
+                throw new RuntimeException("Unable to read composer.lock for store {$target->storeId}");
+            }
+            $packages = array_merge($packages, $this->composer->parse($contents));
         }
 
         $packageLock = "{$dir}/package-lock.json";
         if (is_file($packageLock)) {
             $found = true;
-            $packages = array_merge($packages, $this->npm->parse((string) file_get_contents($packageLock)));
+            $contents = file_get_contents($packageLock);
+            if ($contents === false) {
+                throw new RuntimeException("Unable to read package-lock.json for store {$target->storeId}");
+            }
+            $packages = array_merge($packages, $this->npm->parse($contents));
         }
 
         return $found ? new Manifest($packages) : null;

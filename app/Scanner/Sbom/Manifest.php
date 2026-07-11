@@ -20,9 +20,23 @@ final readonly class Manifest
      */
     public function packagesFor(Ecosystem $ecosystem): array
     {
-        return array_values(array_filter(
-            $this->packages,
-            fn (Package $package) => $package->ecosystem === $ecosystem,
-        ));
+        $seen = [];
+        $unique = [];
+
+        foreach ($this->packages as $package) {
+            if ($package->ecosystem !== $ecosystem) {
+                continue;
+            }
+
+            $key = $package->name.'@'.$package->version;
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $unique[] = $package;
+        }
+
+        return $unique;
     }
 }
