@@ -30,7 +30,8 @@ class FilesystemManifestProvider implements ManifestProvider
         $composerLock = "{$dir}/composer.lock";
         if (is_file($composerLock)) {
             $found = true;
-            $contents = file_get_contents($composerLock);
+            // Suppress the built-in warning; the false return is handled loudly below.
+            $contents = @file_get_contents($composerLock);
             if ($contents === false) {
                 throw new RuntimeException("Unable to read composer.lock for store {$target->storeId}");
             }
@@ -40,7 +41,8 @@ class FilesystemManifestProvider implements ManifestProvider
         $packageLock = "{$dir}/package-lock.json";
         if (is_file($packageLock)) {
             $found = true;
-            $contents = file_get_contents($packageLock);
+            // Suppress the built-in warning; the false return is handled loudly below.
+            $contents = @file_get_contents($packageLock);
             if ($contents === false) {
                 throw new RuntimeException("Unable to read package-lock.json for store {$target->storeId}");
             }
