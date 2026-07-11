@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class StoreScanSetting extends Model
+{
+    protected $fillable = ['store_id', 'enabled', 'frequency', 'next_due_at', 'recipients', 'manifest_source'];
+
+    protected $casts = [
+        'enabled' => 'boolean',
+        'next_due_at' => 'datetime',
+        'recipients' => 'array',
+    ];
+}
