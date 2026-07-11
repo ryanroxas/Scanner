@@ -58,4 +58,9 @@ class VersionMatcherTest extends TestCase
     {
         $this->assertFalse($this->matcher->isAffected(Ecosystem::Composer, 'not-a-version', [new VersionRange('1.0.0', '2.0.0')]));
     }
+
+    public function test_unparseable_npm_version_degrades_to_not_affected(): void
+    {
+        $this->assertFalse($this->matcher->isAffected(Ecosystem::Npm, 'latest', [new VersionRange(null, '2.0.0')]));
+    }
 }

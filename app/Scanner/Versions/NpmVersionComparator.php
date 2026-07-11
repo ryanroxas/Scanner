@@ -35,14 +35,27 @@ class NpmVersionComparator implements VersionComparator
 
     /**
      * @return array{0: int[], 1: string[]}
+     *
+     * @throws \InvalidArgumentException if the core is not 1-3 numeric segments
      */
     private function split(string $version): array
     {
+        $original = $version;
         $version = ltrim(trim($version), '=v');
         $version = explode('+', $version, 2)[0];          // drop build metadata
         [$core, $pre] = array_pad(explode('-', $version, 2), 2, '');
 
-        $coreParts = array_map('intval', explode('.', $core));
+        $coreStrings = explode('.', $core);
+        if (count($coreStrings) > 3) {
+            throw new \InvalidArgumentException("Invalid npm version: {$original}");
+        }
+        foreach ($coreStrings as $part) {
+            if ($part === '' || ! ctype_digit($part)) {
+                throw new \InvalidArgumentException("Invalid npm version: {$original}");
+            }
+        }
+
+        $coreParts = array_map('intval', $coreStrings);
         $preParts = $pre === '' ? [] : explode('.', $pre);
 
         return [$coreParts, $preParts];

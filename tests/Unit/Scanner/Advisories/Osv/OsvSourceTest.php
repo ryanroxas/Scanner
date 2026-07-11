@@ -81,4 +81,66 @@ class OsvSourceTest extends TestCase
         $this->assertSame('1.3.0', $npmOut[0]->ranges[0]->fixed);
         $this->assertTrue($npmOut[0]->ranges[0]->fixedInclusive);
     }
+
+    public function test_skips_git_ranges_and_keeps_semver_range(): void
+    {
+        $record = [
+            'id' => 'GHSA-mixed',
+            'affected' => [[
+                'package' => ['ecosystem' => 'npm', 'name' => 'foo'],
+                'ranges' => [
+                    [
+                        'type' => 'GIT',
+                        'events' => [
+                            ['introduced' => '0'],
+                            ['fixed' => '5f2a1c9dabcdef0123456789abcdef0123456789'],
+                        ],
+                    ],
+                    [
+                        'type' => 'SEMVER',
+                        'events' => [
+                            ['introduced' => '1.0.0'],
+                            ['fixed' => '1.2.0'],
+                        ],
+                    ],
+                ],
+            ]],
+        ];
+
+        $out = iterator_to_array($this->sourceYielding($record)->fetch(Ecosystem::Npm));
+
+        $this->assertCount(1, $out);
+        $this->assertCount(1, $out[0]->ranges);
+        $this->assertSame('1.0.0', $out[0]->ranges[0]->introduced);
+        $this->assertSame('1.2.0', $out[0]->ranges[0]->fixed);
+    }
+
+    public function test_merges_multiple_affected_blocks_for_same_package(): void
+    {
+        $record = [
+            'id' => 'GHSA-multi',
+            'affected' => [
+                [
+                    'package' => ['ecosystem' => 'npm', 'name' => 'foo'],
+                    'ranges' => [[
+                        'type' => 'SEMVER',
+                        'events' => [['introduced' => '1.0.0'], ['fixed' => '1.2.0']],
+                    ]],
+                ],
+                [
+                    'package' => ['ecosystem' => 'npm', 'name' => 'foo'],
+                    'ranges' => [[
+                        'type' => 'SEMVER',
+                        'events' => [['introduced' => '2.0.0'], ['fixed' => '2.1.0']],
+                    ]],
+                ],
+            ],
+        ];
+
+        $out = iterator_to_array($this->sourceYielding($record)->fetch(Ecosystem::Npm));
+
+        $this->assertCount(1, $out);
+        $this->assertSame('foo', $out[0]->package);
+        $this->assertCount(2, $out[0]->ranges);
+    }
 }

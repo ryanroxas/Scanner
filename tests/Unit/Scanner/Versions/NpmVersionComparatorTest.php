@@ -45,4 +45,10 @@ class NpmVersionComparatorTest extends TestCase
     {
         $this->assertSame(0, $this->cmp->compare('v1.2.3', '1.2.3+build.5'));
     }
+
+    public function test_throws_on_non_semver_version(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->cmp->compare('latest', '1.0.0');
+    }
 }
