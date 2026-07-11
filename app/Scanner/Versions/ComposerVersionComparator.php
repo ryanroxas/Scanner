@@ -16,6 +16,10 @@ class ComposerVersionComparator implements VersionComparator
         $this->parser = new VersionParser;
     }
 
+    /**
+     * @throws \UnexpectedValueException if $a or $b is not a valid Composer version
+     *                                   (raised by VersionParser::normalize()).
+     */
     public function compare(string $a, string $b): int
     {
         $a = $this->parser->normalize($a);
