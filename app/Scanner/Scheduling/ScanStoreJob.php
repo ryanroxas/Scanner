@@ -32,7 +32,11 @@ class ScanStoreJob implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [new WithoutOverlapping((string) $this->store->id)];
+        return [
+            (new WithoutOverlapping((string) $this->store->id))
+                ->expireAfter((int) config('scanner.scan_lock_seconds', 600))
+                ->releaseAfter($this->backoff),
+        ];
     }
 
     public function handle(ScanStore $scanStore): void

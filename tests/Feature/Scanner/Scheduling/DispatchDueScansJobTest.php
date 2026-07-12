@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\StoreScanSetting;
 use App\Scanner\Scheduling\DispatchDueScansJob;
 use App\Scanner\Scheduling\ScanStoreJob;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -74,5 +75,13 @@ class DispatchDueScansJobTest extends TestCase
         (new DispatchDueScansJob)->handle();
 
         Bus::assertNothingDispatched();
+    }
+
+    public function test_dispatcher_is_unique_to_prevent_concurrent_double_selection(): void
+    {
+        $job = new DispatchDueScansJob;
+
+        $this->assertInstanceOf(ShouldBeUnique::class, $job);
+        $this->assertSame(300, $job->uniqueFor);
     }
 }

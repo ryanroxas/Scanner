@@ -9,6 +9,7 @@ use App\Models\Store;
 use App\Scanner\ScanStore;
 use App\Scanner\Scheduling\ScanStoreJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -59,5 +60,16 @@ class ScanStoreJobTest extends TestCase
             'check_key' => 'scan',
             'severity' => 'error',
         ]);
+    }
+
+    public function test_overlap_middleware_is_bounded(): void
+    {
+        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+
+        $middleware = (new ScanStoreJob($store, 'scheduled'))->middleware()[0];
+
+        $this->assertInstanceOf(WithoutOverlapping::class, $middleware);
+        $this->assertSame(600, $middleware->expiresAfter);   // config default
+        $this->assertSame(60, $middleware->releaseAfter);     // == $backoff, so overlaps wait-and-retry
     }
 }

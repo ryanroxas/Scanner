@@ -19,6 +19,10 @@ return [
     // Seconds over which scheduled scans are randomly spread to avoid a thundering herd.
     'jitter_window_seconds' => (int) env('SCANNER_JITTER_WINDOW', 600),
 
+    // Upper bound (seconds) on a single scan's wall-clock; bounds the per-store
+    // overlap lock so a hard worker death can never wedge a store permanently.
+    'scan_lock_seconds' => (int) env('SCANNER_SCAN_LOCK_SECONDS', 600),
+
     // Outbound request throttle (per target host).
     'rate_limit' => [
         'per_host_per_minute' => (int) env('SCANNER_RATE_LIMIT_PER_HOST', 120),

@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Scanner\Scheduling;
 
 use App\Models\StoreScanSetting;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
 
-class DispatchDueScansJob implements ShouldQueue
+class DispatchDueScansJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
+
+    // Only one dispatcher runs at a time; the unique lock self-expires after this
+    // many seconds so a hard worker death can't wedge dispatch permanently.
+    public int $uniqueFor = 300;
 
     public function handle(): void
     {
