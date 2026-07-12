@@ -115,8 +115,11 @@ Fail loud, never silently pass:
 - **`next_due_at` bumped at dispatch time** → a slow or failed run cannot cause
   re-dispatch within the same window.
 - **Mid-chunk crash of `DispatchDueScansJob`** → already-bumped stores won't
-  re-dispatch; not-yet-bumped stores are picked up on the next minute. The
-  scheduler entry uses `withoutOverlapping()` so two dispatch runs never overlap.
+  re-dispatch; not-yet-bumped stores are picked up on the next minute.
+  `DispatchDueScansJob` implements `ShouldBeUnique` (with a self-expiring
+  `uniqueFor` TTL) so only one dispatcher executes at a time even across
+  multiple workers — the scheduler-level `withoutOverlapping()` only guards
+  the enqueue, not the queued job's execution.
 - **Rate limiter** degrades to bounded backpressure, never an unbounded stall.
 
 ## 6. Testing Strategy

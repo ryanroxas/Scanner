@@ -6,11 +6,12 @@ namespace App\Console\Commands;
 
 use App\Models\Store;
 use App\Scanner\ScanStore;
+use App\Scanner\Scheduling\ScanStoreJob;
 use Illuminate\Console\Command;
 
 class ScanStoreCommand extends Command
 {
-    protected $signature = 'scanner:scan {store : the store id to scan}';
+    protected $signature = 'scanner:scan {store : the store id to scan} {--queue : dispatch the scan to the queue instead of running it now}';
 
     protected $description = 'Run a passive security scan against a single store on-demand';
 
@@ -22,6 +23,13 @@ class ScanStoreCommand extends Command
             $this->error("Store {$this->argument('store')} not found.");
 
             return self::FAILURE;
+        }
+
+        if ($this->option('queue')) {
+            ScanStoreJob::dispatch($store, 'on_demand');
+            $this->info("Queued a background scan for {$store->name} ({$store->primary_url}).");
+
+            return self::SUCCESS;
         }
 
         $this->info("Scanning {$store->name} ({$store->primary_url})...");
