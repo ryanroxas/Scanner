@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StoreScanSetting extends Model
 {
@@ -15,4 +16,9 @@ class StoreScanSetting extends Model
         'next_due_at' => 'datetime',
         'recipients' => 'array',
     ];
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
 }
