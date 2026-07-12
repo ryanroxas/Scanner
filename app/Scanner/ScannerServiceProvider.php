@@ -17,6 +17,7 @@ use App\Scanner\Sbom\ComposerLockParser;
 use App\Scanner\Sbom\FilesystemManifestProvider;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Sbom\PackageLockParser;
+use App\Scanner\Scheduling\OutboundRateLimiter;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\SocketCertificateFetcher;
 use Illuminate\Support\ServiceProvider;
@@ -53,5 +54,11 @@ class ScannerServiceProvider extends ServiceProvider
             new PackageLockParser,
             config('scanner.manifest_path'),
         ));
+
+        // Outbound throttle: inject the rate limiter into the Prober used by checks.
+        $this->app->bind(Prober::class, fn () => new Prober(new OutboundRateLimiter(
+            (int) config('scanner.rate_limit.per_host_per_minute'),
+            (int) config('scanner.rate_limit.max_wait_ms') * 1000,
+        )));
     }
 }

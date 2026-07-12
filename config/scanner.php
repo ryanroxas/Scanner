@@ -15,4 +15,13 @@ return [
     // Base directory where the control-plane stages each store's lockfiles,
     // as {manifest_path}/{store_id}/composer.lock and .../package-lock.json.
     'manifest_path' => env('SCANNER_MANIFEST_PATH', storage_path('app/manifests')),
+
+    // Seconds over which scheduled scans are randomly spread to avoid a thundering herd.
+    'jitter_window_seconds' => (int) env('SCANNER_JITTER_WINDOW', 600),
+
+    // Outbound request throttle (per target host).
+    'rate_limit' => [
+        'per_host_per_minute' => (int) env('SCANNER_RATE_LIMIT_PER_HOST', 120),
+        'max_wait_ms' => (int) env('SCANNER_RATE_LIMIT_MAX_WAIT_MS', 1000),
+    ],
 ];
