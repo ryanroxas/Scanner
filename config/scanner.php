@@ -28,4 +28,7 @@ return [
         'per_host_per_minute' => (int) env('SCANNER_RATE_LIMIT_PER_HOST', 120),
         'max_wait_ms' => (int) env('SCANNER_RATE_LIMIT_MAX_WAIT_MS', 1000),
     ],
+
+    // Advisory cache is flagged "stale" in reports if the newest synced_at is older than this.
+    'advisory_staleness_days' => (int) env('SCANNER_ADVISORY_STALENESS_DAYS', 3),
 ];
