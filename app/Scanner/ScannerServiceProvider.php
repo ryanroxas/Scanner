@@ -13,6 +13,8 @@ use App\Scanner\Checks\ExposedPathsCheck;
 use App\Scanner\Checks\NpmAuditCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\TlsConfigCheck;
+use App\Scanner\Reporting\ScanCompleted;
+use App\Scanner\Reporting\SendScanReport;
 use App\Scanner\Sbom\ComposerLockParser;
 use App\Scanner\Sbom\FilesystemManifestProvider;
 use App\Scanner\Sbom\ManifestProvider;
@@ -20,6 +22,7 @@ use App\Scanner\Sbom\PackageLockParser;
 use App\Scanner\Scheduling\OutboundRateLimiter;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\SocketCertificateFetcher;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class ScannerServiceProvider extends ServiceProvider
@@ -60,5 +63,10 @@ class ScannerServiceProvider extends ServiceProvider
             (int) config('scanner.rate_limit.per_host_per_minute'),
             (int) config('scanner.rate_limit.max_wait_ms') * 1000,
         )));
+    }
+
+    public function boot(): void
+    {
+        Event::listen(ScanCompleted::class, SendScanReport::class);
     }
 }

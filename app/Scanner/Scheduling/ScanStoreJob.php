@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Scanner\Scheduling;
 
 use App\Models\Store;
+use App\Scanner\Reporting\ScanCompleted;
 use App\Scanner\ScanStore;
 use App\Scanner\Severity;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -64,5 +65,7 @@ class ScanStoreJob implements ShouldQueue
             'fingerprint' => sha1("scan|{$this->store->primary_url}|failed"),
             'first_seen_at' => now(),
         ]);
+
+        event(new ScanCompleted($scan));
     }
 }
