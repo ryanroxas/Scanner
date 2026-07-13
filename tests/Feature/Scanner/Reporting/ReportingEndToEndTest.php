@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Reporting;
 
+use App\Models\Scan;
 use App\Models\Store;
 use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
 use App\Scanner\Reporting\ScanCompleted;
 use App\Scanner\Reporting\ScanReportMail;
 use App\Scanner\ScanRunner;
+use App\Scanner\Scheduling\ScanStoreJob;
 use App\Scanner\Severity;
 use App\Scanner\StoreTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,5 +65,18 @@ class ReportingEndToEndTest extends TestCase
 
         Mail::assertSent(ScanReportMail::class, fn (ScanReportMail $mail) => $mail->hasTo('o@shop.test'));
         $this->assertNotNull($scan->fresh()->reported_at);
+    }
+
+    public function test_failed_scan_emails_owner_end_to_end(): void
+    {
+        Mail::fake();
+        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test', 'owner_email' => 'o@shop.test']);
+
+        (new ScanStoreJob($store, 'scheduled'))->failed(new \RuntimeException('target unreachable'));
+
+        Mail::assertSent(ScanReportMail::class, fn (ScanReportMail $mail) => $mail->hasTo('o@shop.test'));
+
+        $failed = Scan::where('store_id', $store->id)->where('status', 'failed')->firstOrFail();
+        $this->assertNotNull($failed->reported_at);
     }
 }

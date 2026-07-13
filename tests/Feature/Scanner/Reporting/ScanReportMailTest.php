@@ -66,4 +66,27 @@ class ScanReportMailTest extends TestCase
 
         $mail->assertHasSubject('Scan could not complete — Acme Shop');
     }
+
+    public function test_hostile_finding_title_is_escaped_not_rendered_as_html(): void
+    {
+        $scan = $this->scanWith('completed', [
+            ['severity' => 'high', 'title' => '<script>alert(1)</script>', 'check_key' => 'security_headers'],
+        ]);
+        $rendered = (new ScanReportMail((new ReportBuilder)->build($scan)))->render();
+
+        // Raw script tag must never survive into the email HTML.
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $rendered);
+        // It renders as escaped, inert text instead.
+        $this->assertStringContainsString('&lt;script&gt;', $rendered);
+    }
+
+    public function test_only_error_findings_subject(): void
+    {
+        $scan = $this->scanWith('completed_with_errors', [
+            ['severity' => 'error', 'title' => 'Check security_headers failed', 'check_key' => 'security_headers'],
+        ]);
+        $mail = new ScanReportMail((new ReportBuilder)->build($scan));
+
+        $mail->assertHasSubject('Scan completed with errors — Acme Shop');
+    }
 }
