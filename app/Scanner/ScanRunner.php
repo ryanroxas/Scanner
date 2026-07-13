@@ -6,6 +6,7 @@ namespace App\Scanner;
 
 use App\Models\Scan;
 use App\Scanner\Contracts\Check;
+use App\Scanner\Reporting\ScanCompleted;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -53,6 +54,8 @@ class ScanRunner
             'finished_at' => now(),
             'summary_counts' => $counts,
         ]);
+
+        event(new ScanCompleted($scan));
 
         return $scan;
     }
