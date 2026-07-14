@@ -45,7 +45,7 @@
 - Produces: `config('scanner.checkout_path')` (default `'/checkout'`) and `config('scanner.first_party_hosts')` (default `[]`, comma-env-driven).
 - Produces: a migration adding nullable `checkout_path` string to `store_scan_settings`; `StoreScanSetting.$fillable` includes `checkout_path`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/Feature/Scanner/Checks/Payment/CheckoutSettingsTest.php`:
 ```php
@@ -80,12 +80,12 @@ class CheckoutSettingsTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/Payment/CheckoutSettingsTest.php`
 Expected: FAIL — `checkout_path` not fillable/column missing; config keys absent.
 
-- [ ] **Step 3: Add config, migration, and fillable**
+- [x] **Step 3: Add config, migration, and fillable**
 
 Edit `config/scanner.php` — add inside the returned array (after the existing keys):
 ```php
@@ -133,17 +133,17 @@ Edit `app/Models/StoreScanSetting.php` — add `checkout_path` to `$fillable`. T
     protected $fillable = ['store_id', 'enabled', 'frequency', 'next_due_at', 'recipients', 'manifest_source', 'checkout_path'];
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/Payment/CheckoutSettingsTest.php`
 Expected: PASS (2 tests).
 
-- [ ] **Step 5: Confirm the migration applies cleanly**
+- [x] **Step 5: Confirm the migration applies cleanly**
 
 Run: `php artisan migrate:fresh 2>&1 | tail -3`
 Expected: all migrations run without error.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 ./vendor/bin/pint app/Models config database tests
@@ -163,7 +163,7 @@ git commit -m "feat: add checkout_path setting + first_party_hosts config for PC
 - Consumes: `App\Models\StoreScanSetting`, `App\Scanner\StoreTarget`, `config('scanner.checkout_path')`.
 - Produces: `App\Scanner\Checks\Payment\CheckoutPageResolver::resolve(StoreTarget $target): ?string`. Effective path = the store's `checkout_path` when that column is non-null, else the config default. Returns `null` when the effective path is `''` (disabled). Otherwise `rtrim($target->url, '/').'/'.ltrim($path, '/')`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/Feature/Scanner/Checks/Payment/CheckoutPageResolverTest.php`:
 ```php
@@ -222,12 +222,12 @@ class CheckoutPageResolverTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/Payment/CheckoutPageResolverTest.php`
 Expected: FAIL — class not found.
 
-- [ ] **Step 3: Write CheckoutPageResolver**
+- [x] **Step 3: Write CheckoutPageResolver**
 
 Create `app/Scanner/Checks/Payment/CheckoutPageResolver.php`:
 ```php
@@ -257,12 +257,12 @@ class CheckoutPageResolver
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/Payment/CheckoutPageResolverTest.php`
 Expected: PASS (4 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 ./vendor/bin/pint app/Scanner tests
@@ -282,7 +282,7 @@ git commit -m "feat: add CheckoutPageResolver (checkout URL or disabled)"
 - Produces: `App\Scanner\Checks\Payment\ScriptTag` readonly `{ string $src, ?string $integrity }`.
 - Produces: `App\Scanner\Checks\Payment\PaymentPageParser::parse(string $html): ScriptTag[]` — one `ScriptTag` per `<script>` element with a non-empty `src` (via `DOMDocument`, libxml errors suppressed). `integrity` is null when the attribute is absent/empty. Inline scripts (no `src`) are skipped. Empty/garbage HTML yields `[]`, never throws.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/Unit/Scanner/Checks/Payment/PaymentPageParserTest.php`:
 ```php
@@ -334,12 +334,12 @@ class PaymentPageParserTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./vendor/bin/phpunit tests/Unit/Scanner/Checks/Payment/PaymentPageParserTest.php`
 Expected: FAIL — classes not found.
 
-- [ ] **Step 3: Write ScriptTag and PaymentPageParser**
+- [x] **Step 3: Write ScriptTag and PaymentPageParser**
 
 Create `app/Scanner/Checks/Payment/ScriptTag.php`:
 ```php
@@ -402,12 +402,12 @@ class PaymentPageParser
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./vendor/bin/phpunit tests/Unit/Scanner/Checks/Payment/PaymentPageParserTest.php`
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 ./vendor/bin/pint app/Scanner tests
@@ -429,7 +429,7 @@ git commit -m "feat: add PaymentPageParser (DOMDocument script extraction) + Scr
 - Produces: `App\Scanner\Checks\PaymentPageCheck implements Check` — `key()='payment_page'`; `appliesTo` = `resolver->resolve(target) !== null`; `run` fetches the checkout URL once, emits: an **Error** finding (`payment_page`, identity `checkout_unreachable`) when the response is not successful; **`payment_script_inventory`** (Info, identity=src, `detail={src,integrity}`) per third-party script; **`payment_script_sri`** (Medium, identity=src) per third-party script with null integrity; **`payment_page_csp`** (High, identity `payment_page_csp`) when the checkout CSP is missing or its effective script directive is absent / contains `'unsafe-inline'` / contains a bare `*`. Third-party = resolved host non-null, ≠ checkout host, ∉ `first_party_hosts`.
 - Produces: `PaymentPageCheck::class` appended to `ScannerServiceProvider::CHECKS`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/Feature/Scanner/Checks/PaymentPageCheckTest.php`:
 ```php
@@ -556,12 +556,12 @@ class PaymentPageCheckTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageCheckTest.php`
 Expected: FAIL — class not found.
 
-- [ ] **Step 3: Write PaymentPageCheck and register it**
+- [x] **Step 3: Write PaymentPageCheck and register it**
 
 Create `app/Scanner/Checks/PaymentPageCheck.php`:
 ```php
@@ -696,17 +696,17 @@ class PaymentPageCheck implements Check
 
 Edit `app/Scanner/ScannerServiceProvider.php` — add the import `use App\Scanner\Checks\PaymentPageCheck;` and append `PaymentPageCheck::class` to the `CHECKS` constant array (after `NpmAuditCheck::class`). Leave every other binding and check entry unchanged.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageCheckTest.php`
 Expected: PASS (6 tests).
 
-- [ ] **Step 5: Run the full suite (wiring resolves cleanly)**
+- [x] **Step 5: Run the full suite (wiring resolves cleanly)**
 
 Run: `./vendor/bin/phpunit`
 Expected: PASS — all prior tests + the new ones; the tagged `scanner.checks` set resolves `PaymentPageCheck` (autowired resolver/prober/parser).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 ./vendor/bin/pint app/Scanner tests
@@ -726,7 +726,7 @@ git commit -m "feat: add PaymentPageCheck (inventory + SRI + CSP) and register i
 - Consumes: `App\Models\Scan`, this store's previous completed scan's `payment_script_inventory` findings.
 - Produces: `PaymentPageCheck::run()` additionally emits **`external_script_drift`** (High, identity=src) for each current third-party script that is absent from the store's previous completed scan's inventory (`change=added`) or present with a changed integrity (`change=integrity_changed`). Only when a previous completed scan exists (first-ever scan → no drift).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/Feature/Scanner/Checks/PaymentPageDriftTest.php`:
 ```php
@@ -824,12 +824,12 @@ class PaymentPageDriftTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageDriftTest.php`
 Expected: FAIL — no `external_script_drift` findings emitted yet.
 
-- [ ] **Step 3: Add the drift block to PaymentPageCheck**
+- [x] **Step 3: Add the drift block to PaymentPageCheck**
 
 Edit `app/Scanner/Checks/PaymentPageCheck.php` — add `use App\Models\Scan;` to the imports. Inside `run()`, accumulate the current third-party scripts in the existing loop and add a drift comparison after it. Specifically:
 
@@ -872,17 +872,17 @@ Then, immediately BEFORE the CSP block (`if ($this->cspIsWeak(...))`), insert th
         }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageDriftTest.php`
 Expected: PASS (4 tests).
 
-- [ ] **Step 5: Run the Task-4 test to confirm no regression**
+- [x] **Step 5: Run the Task-4 test to confirm no regression**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageCheckTest.php`
 Expected: PASS — the single-page tests still hold (they have no previous scan, so no drift is added).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 ./vendor/bin/pint app/Scanner tests
@@ -902,7 +902,7 @@ git commit -m "feat: add external_script_drift (cross-scan inventory diff) to Pa
 - Produces: `Remediation::MAP` gains `payment_script_inventory`, `payment_script_sri`, `payment_page_csp`, `external_script_drift` entries.
 - Produces: an end-to-end test proving `PaymentPageCheck` findings persist through `ScanRunner` with the right `check_key`s and severities.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/Feature/Scanner/Checks/PaymentPageEndToEndTest.php`:
 ```php
@@ -963,12 +963,12 @@ class PaymentPageEndToEndTest extends TestCase
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageEndToEndTest.php`
 Expected: FAIL — `Remediation::for()` returns the generic fallback for the new keys.
 
-- [ ] **Step 3: Add the Remediation entries**
+- [x] **Step 3: Add the Remediation entries**
 
 Edit `app/Scanner/Reporting/Remediation.php` — add these four entries to the `MAP` const (after `'scan'`):
 ```php
@@ -978,17 +978,17 @@ Edit `app/Scanner/Reporting/Remediation.php` — add these four entries to the `
         'external_script_drift' => 'Investigate the new or changed third-party script on the checkout page and confirm the change was authorized (PCI DSS 11.6.1).',
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./vendor/bin/phpunit tests/Feature/Scanner/Checks/PaymentPageEndToEndTest.php`
 Expected: PASS (2 tests).
 
-- [ ] **Step 5: Run the full suite**
+- [x] **Step 5: Run the full suite**
 
 Run: `./vendor/bin/phpunit`
 Expected: PASS — all prior tests (Plans 1–5, 108) plus every Phase 5 test added in Tasks 1–6.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 ./vendor/bin/pint app/Scanner tests
@@ -1014,3 +1014,21 @@ git commit -m "feat: add PCI payment-page remediation copy + end-to-end coverage
 **Type consistency:** `CheckoutPageResolver::resolve(StoreTarget): ?string` used by the check's `appliesTo`+`run` (Tasks 2, 4). `PaymentPageParser::parse(string): ScriptTag[]` and `ScriptTag{src,integrity}` consumed in Task 4's loop. `FindingData(checkKey, severity, title, detail, identity)` — five-arg form used throughout (no advisoryId needed here). Drift reads `detail['src']`/`detail['integrity']` written by the inventory findings (same shape, Tasks 4 & 5). `Remediation::for(string): string` keys match the emitted `check_key`s (Tasks 4, 5, 6). ✔
 
 **Deferred (intentional):** body-hash tamper baseline; inline-script heuristics; eTLD+1 classification; checkout auto-discovery; GitHub/NVD advisory sources + accumulated Low-severity ledger items (unrelated).
+
+---
+
+## Execution Notes (2026-07-14)
+
+All 6 tasks implemented and committed on `feat/scanner-pci-payment-page`. Full suite: **134 passing** (128 baseline + 6 net new). Pint clean. Two planned tests asserted behavior that could not hold; both were corrected in the **test**, not the implementation.
+
+**1. Task 3 — malformed-HTML fixture (`PaymentPageParserTest`).**
+The planned fixture left the first `<script>` unclosed:
+```html
+<script src="/x.js"><body><script src="//cdn.x.com/y.js" integrity="sha384-y">
+```
+An unclosed `<script>` swallows the rest of the document as its own raw text — spec-compliant behavior that browsers share — so the nested tag is never a real element and `//cdn.x.com/y.js` can never be extracted. Verified directly against `DOMDocument`. Closing the first tag keeps the HTML malformed (no `<html>`/`<head>`, stray `<body>`, unterminated trailing tag) and both original assertions pass unchanged. The parser was left alone deliberately: reporting a script a browser would never execute is a false positive, which is the costliest kind of error on a checkout page. The swallowing behavior is now pinned by `test_script_nested_in_unclosed_script_is_not_reported`.
+
+**2. Task 4 — CSP test re-faked the same URL mid-test (`PaymentPageCheckTest`).**
+`test_weak_csp_is_flagged_strict_csp_is_not` called `Http::fake()` twice for `https://shop.test/checkout`, expecting the second to override. Laravel **merges** stubs and the first match wins, so the "strict CSP" leg was still served the weak `'unsafe-inline'` response and the assertion failed. Verified against the HTTP client directly. Note this test would have passed for the wrong reason had `cspIsWeak()` been broken. Split into one test per CSP shape so each gets its own fake, and added the wildcard (`script-src *`) and `default-src`-fallback branches — both implemented by the plan but never exercised.
+
+**Verification status:** the DOM and HTTP-fake behaviors above were each confirmed by direct execution before any code was changed; no fix was applied on suspicion alone.
