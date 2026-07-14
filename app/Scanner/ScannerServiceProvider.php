@@ -11,6 +11,7 @@ use App\Scanner\Checks\ComposerAuditCheck;
 use App\Scanner\Checks\CookieFlagsCheck;
 use App\Scanner\Checks\ExposedPathsCheck;
 use App\Scanner\Checks\NpmAuditCheck;
+use App\Scanner\Checks\PaymentPageCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\TlsConfigCheck;
 use App\Scanner\Reporting\ScanCompleted;
@@ -35,6 +36,7 @@ class ScannerServiceProvider extends ServiceProvider
         ExposedPathsCheck::class,
         ComposerAuditCheck::class,
         NpmAuditCheck::class,
+        PaymentPageCheck::class,
     ];
 
     public function register(): void
