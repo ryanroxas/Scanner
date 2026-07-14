@@ -15,6 +15,10 @@ class Remediation
         'composer_audit' => 'Upgrade the affected PHP (Composer) package to a fixed version.',
         'npm_audit' => 'Upgrade the affected JavaScript (npm) package to a fixed version.',
         'scan' => 'The scan could not complete; verify the store is reachable and re-run it.',
+        'payment_script_inventory' => 'Review each third-party script loaded on the payment page and confirm it is authorized and necessary (PCI DSS 6.4.3).',
+        'payment_script_sri' => 'Add a Subresource Integrity (integrity=) attribute to the payment-page script, or self-host it.',
+        'payment_page_csp' => 'Set a strict Content-Security-Policy on the checkout page: an explicit script-src allowlist with no unsafe-inline or wildcard.',
+        'external_script_drift' => 'Investigate the new or changed third-party script on the checkout page and confirm the change was authorized (PCI DSS 11.6.1).',
     ];
 
     public static function for(string $checkKey): string
