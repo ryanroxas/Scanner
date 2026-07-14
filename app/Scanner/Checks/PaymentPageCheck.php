@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scanner\Checks;
 
+use App\Models\Scan;
 use App\Scanner\Checks\Payment\CheckoutPageResolver;
 use App\Scanner\Checks\Payment\PaymentPageParser;
 use App\Scanner\Contracts\Check;
@@ -51,6 +52,7 @@ class PaymentPageCheck implements Check
         $checkoutHost = (string) parse_url($url, PHP_URL_HOST);
         $firstParty = (array) config('scanner.first_party_hosts', []);
         $findings = [];
+        $current = [];
 
         foreach ($this->parser->parse($response->body()) as $script) {
             $host = parse_url($script->src, PHP_URL_HOST) ?: null;
@@ -66,6 +68,8 @@ class PaymentPageCheck implements Check
                 $script->src,
             );
 
+            $current[$script->src] = $script->integrity;
+
             if ($script->integrity === null) {
                 $findings[] = new FindingData(
                     'payment_script_sri',
@@ -74,6 +78,37 @@ class PaymentPageCheck implements Check
                     ['src' => $script->src],
                     $script->src,
                 );
+            }
+        }
+
+        $previous = Scan::query()
+            ->where('store_id', $target->storeId)
+            ->whereIn('status', ['completed', 'completed_with_errors'])
+            ->orderByDesc('id')
+            ->first();
+
+        if ($previous !== null) {
+            $previousSrcs = $previous->findings()
+                ->where('check_key', 'payment_script_inventory')
+                ->get()
+                ->mapWithKeys(fn ($f) => [$f->detail['src'] => $f->detail['integrity'] ?? null])
+                ->all();
+
+            foreach ($current as $src => $integrity) {
+                $isNew = ! array_key_exists($src, $previousSrcs);
+                $changed = ! $isNew && ($previousSrcs[$src] ?? null) !== $integrity;
+
+                if ($isNew || $changed) {
+                    $findings[] = new FindingData(
+                        'external_script_drift',
+                        Severity::High,
+                        $isNew
+                            ? "New third-party script appeared on checkout since last scan: {$src}"
+                            : "Third-party checkout script changed (integrity differs) since last scan: {$src}",
+                        ['src' => $src, 'integrity' => $integrity, 'change' => $isNew ? 'added' : 'integrity_changed'],
+                        $src,
+                    );
+                }
             }
         }
 
