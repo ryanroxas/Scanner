@@ -31,4 +31,14 @@ return [
 
     // Advisory cache is flagged "stale" in reports if the newest synced_at is older than this.
     'advisory_staleness_days' => (int) env('SCANNER_ADVISORY_STALENESS_DAYS', 3),
+
+    // Path of the checkout/payment page to inspect for PCI payment-page checks.
+    // A per-store override lives in store_scan_settings.checkout_path; '' disables the checks.
+    'checkout_path' => env('SCANNER_CHECKOUT_PATH', '/checkout'),
+
+    // Hosts to treat as first-party (e.g. your own CDN) so their scripts aren't flagged third-party.
+    'first_party_hosts' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SCANNER_FIRST_PARTY_HOSTS', '')),
+    ))),
 ];
