@@ -4,8 +4,18 @@ declare(strict_types=1);
 
 namespace App\Scanner\Reporting;
 
+use App\Models\Finding;
+use App\Scanner\Severity;
+
 class Remediation
 {
+    /**
+     * An Error finding means the check could not run, so the check's own fix-it advice
+     * is actively misleading -- "set the Secure flag on session cookies" reads as a real
+     * result when nothing was ever inspected.
+     */
+    private const COULD_NOT_RUN = 'This check could not complete; verify the store is reachable and re-run the scan.';
+
     /** @var array<string,string> */
     private const MAP = [
         'security_headers' => 'Add the missing security response headers (e.g. Content-Security-Policy, X-Content-Type-Options, X-Frame-Options).',
@@ -24,5 +34,15 @@ class Remediation
     public static function for(string $checkKey): string
     {
         return self::MAP[$checkKey] ?? "Review this finding's evidence and apply the recommended fix.";
+    }
+
+    /** Remediation for a persisted finding, accounting for checks that never ran. */
+    public static function forFinding(Finding $finding): string
+    {
+        if ($finding->severity === Severity::Error) {
+            return self::COULD_NOT_RUN;
+        }
+
+        return self::for($finding->check_key);
     }
 }

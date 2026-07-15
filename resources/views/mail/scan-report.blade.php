@@ -28,7 +28,7 @@ No issues were detected by the passive checks in this scan.
 @foreach ($data->groupedFindings as $severity => $findings)
 ## {{ ucfirst($severity) }}
 @foreach ($findings as $finding)
-- **{{ $finding->title }}** — {{ Remediation::for($finding->check_key) }}
+- **{{ $finding->title }}** — {{ Remediation::forFinding($finding) }}
 @endforeach
 @endforeach
 @endif

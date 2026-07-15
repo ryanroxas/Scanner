@@ -10,6 +10,7 @@ use App\Scanner\StoreTarget;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\CertificateInfo;
 use DateTimeImmutable;
+use RuntimeException;
 use Tests\TestCase;
 
 class TlsConfigCheckTest extends TestCase
@@ -52,9 +53,58 @@ class TlsConfigCheckTest extends TestCase
         $this->assertSame([], $check->run(new StoreTarget(1, 'https://a.test')));
     }
 
-    public function test_skips_non_https_targets(): void
+    private function fetcherThrowing(): CertificateFetcher
     {
+        return new class implements CertificateFetcher
+        {
+            public function fetch(string $host, int $port = 443): CertificateInfo
+            {
+                throw new RuntimeException("TLS connect to {$host}:{$port} failed: handshake failure");
+            }
+        };
+    }
+
+    /**
+     * Previously appliesTo() required an https:// URL, so a store registered by its
+     * http:// address was never TLS-assessed at all -- a host with completely broken
+     * TLS produced zero TLS findings. Most stores redirect http->https, so the scheme
+     * of the registered URL says nothing about whether the store serves TLS.
+     */
+    public function test_applies_to_http_targets_too(): void
+    {
+        $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('+90 days')));
+
+        $this->assertTrue($check->appliesTo(new StoreTarget(1, 'http://a.test')));
+        $this->assertTrue($check->appliesTo(new StoreTarget(1, 'https://a.test')));
+    }
+
+    public function test_http_store_that_serves_tls_is_assessed(): void
+    {
+        // Registered as http://, but 443 answers -- the usual http->https redirect case.
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('-1 day')));
-        $this->assertFalse($check->appliesTo(new StoreTarget(1, 'http://a.test')));
+
+        $findings = $check->run(new StoreTarget(1, 'http://a.test'));
+
+        $this->assertSame('expired', $findings[0]->identity);
+        $this->assertSame(Severity::Critical, $findings[0]->severity);
+    }
+
+    public function test_unreachable_tls_is_reported_not_silently_skipped(): void
+    {
+        $check = new TlsConfigCheck($this->fetcherThrowing());
+
+        $findings = $check->run(new StoreTarget(1, 'https://a.test'));
+
+        $this->assertCount(1, $findings);
+        $this->assertSame('tls_config', $findings[0]->checkKey);
+        $this->assertSame('unavailable', $findings[0]->identity);
+        $this->assertSame(Severity::High, $findings[0]->severity);
+    }
+
+    public function test_non_http_targets_are_still_skipped(): void
+    {
+        $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('+90 days')));
+
+        $this->assertFalse($check->appliesTo(new StoreTarget(1, 'ftp://a.test')));
     }
 }
