@@ -10,6 +10,7 @@ use App\Scanner\Severity;
 use App\Scanner\StoreTarget;
 use App\Scanner\Tls\CertificateFetcher;
 use DateTimeImmutable;
+use RuntimeException;
 
 class TlsConfigCheck implements Check
 {
@@ -20,15 +21,40 @@ class TlsConfigCheck implements Check
         return 'tls_config';
     }
 
+    /**
+     * Any web store, however it was registered.
+     *
+     * This used to require an https:// URL, which meant a store registered by its
+     * http:// address was never TLS-assessed and a completely broken endpoint produced
+     * zero TLS findings. The registered scheme says nothing about what the store serves:
+     * most sites are registered as http:// and redirect to https://.
+     */
     public function appliesTo(StoreTarget $target): bool
     {
-        return str_starts_with(strtolower($target->url), 'https://');
+        $scheme = strtolower((string) parse_url($target->url, PHP_URL_SCHEME));
+
+        return in_array($scheme, ['http', 'https'], true);
     }
 
     public function run(StoreTarget $target): array
     {
         $host = (string) parse_url($target->url, PHP_URL_HOST);
-        $cert = $this->fetcher->fetch($host);
+
+        try {
+            $cert = $this->fetcher->fetch($host);
+        } catch (RuntimeException $e) {
+            // A store whose TLS endpoint won't complete a handshake is a finding in its
+            // own right -- staying silent would report "no TLS problems" for a store
+            // that cannot serve HTTPS at all.
+            return [new FindingData(
+                $this->key(),
+                Severity::High,
+                "TLS unavailable on {$host}:443 — the certificate could not be inspected",
+                ['host' => $host, 'error' => $e->getMessage()],
+                'unavailable',
+            )];
+        }
+
         $now = new DateTimeImmutable;
 
         if ($cert->notAfter < $now) {

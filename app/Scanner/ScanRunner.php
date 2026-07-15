@@ -7,6 +7,7 @@ namespace App\Scanner;
 use App\Models\Scan;
 use App\Scanner\Contracts\Check;
 use App\Scanner\Reporting\ScanCompleted;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -42,6 +43,13 @@ class ScanRunner
                     $this->persist($target, $scan, $finding);
                     $counts[$finding->severity->value] = ($counts[$finding->severity->value] ?? 0) + 1;
                 }
+            } catch (ConnectionException $e) {
+                // The host never answered, so the check didn't fail -- it never ran.
+                // Saying "check X failed" invites the operator to go looking for a
+                // problem in X when the real problem is that the store is unreachable.
+                $hadError = true;
+                Log::warning('Scanner host unreachable', ['check' => $key, 'exception' => $e]);
+                $this->persistUnreachable($target, $scan, $key, $e, $counts);
             } catch (Throwable $e) {
                 $hadError = true;
                 Log::warning('Scanner check failed', ['check' => $key, 'exception' => $e]);
@@ -58,6 +66,25 @@ class ScanRunner
         event(new ScanCompleted($scan));
 
         return $scan;
+    }
+
+    /**
+     * @param  array<string,int>  $counts
+     */
+    private function persistUnreachable(StoreTarget $target, Scan $scan, string $checkKey, Throwable $e, array &$counts): void
+    {
+        try {
+            $this->persist($target, $scan, new FindingData(
+                $checkKey,
+                Severity::Error,
+                "Store unreachable at {$target->url} — {$checkKey} could not run",
+                ['url' => $target->url, 'error' => $e->getMessage()],
+                'host_unreachable',
+            ));
+            $counts[Severity::Error->value] = ($counts[Severity::Error->value] ?? 0) + 1;
+        } catch (Throwable $inner) {
+            Log::error('Failed to persist scanner unreachable finding', ['check' => $checkKey, 'exception' => $inner]);
+        }
     }
 
     /**
