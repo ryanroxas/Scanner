@@ -1,0 +1,9 @@
+[Unit]
+Description=JROX Scanner scheduler tick (php artisan schedule:run)
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/scanner
+ExecStart=/usr/bin/php artisan schedule:run
