@@ -20,7 +20,7 @@
 
 ## Global Constraints
 - **App code is frozen:** no new or changed file under `app/`, `config/`, `routes/`, `database/`. All new files live under `deploy/`, plus `deploy-scanner.sh` at repo root.
-- Ubuntu **24.04 LTS**; **PHP 8.3 from Ubuntu's own repos** (no `ondrej` PPA).
+- Ubuntu **24.04 LTS**. **PHP 8.4 via the `ondrej/php` PPA** — *corrected during execution (see ledger Task 2 ruling): the committed `composer.lock` pins Symfony 8.1 (`php>=8.4.1`), so Ubuntu 24.04's stock PHP 8.3 cannot run the app. Inline `php8.3-*`/`php8.3-fpm.sock` mentions below predate this and read as 8.4 in the shipped `deploy/`.*
 - `.env` on the instance sets **`APP_ENV=local`** and **`APP_DEBUG=false`**.
 - Instance type default **`t3.small`**; region variable default **`us-east-1`**.
 - **Fully ephemeral:** root volume `delete_on_termination = true`; **no** Elastic IP, EBS data volume, RDS, or NAT gateway.

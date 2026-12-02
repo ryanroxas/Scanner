@@ -210,8 +210,10 @@ Thin, well-signposted wrapper. Verbs:
 ## 8. What's Left to the Builder
 
 - Resolve the Ubuntu 24.04 AMI per region via the Canonical SSM public parameter (don't
-  hardcode an AMI id). PHP 8.3 is in Ubuntu 24.04's own repos — no `ondrej` PPA needed.
-- Exact nginx server block + php-fpm socket path for Ubuntu 24.04 (`php8.3-fpm.sock`).
+  hardcode an AMI id). **PHP 8.4 is required and comes from the `ondrej/php` PPA** —
+  *corrected during build: composer.lock pins Symfony 8.1 (`php>=8.4.1`), so stock 8.3
+  cannot run the app. The "8.3, no PPA" assumption here was wrong (see ledger Task 2 ruling).*
+- nginx server block + php-fpm socket path for Ubuntu 24.04: `php8.4-fpm.sock`.
 - Decide whether to run `npm ci && npm run build` on the box: needed only so the
   `welcome`/`/preview` pages render (`@vite`). **Builder's call:** include it (keeps
   `/preview` working over the tunnel) unless it materially slows provisioning; the scan
