@@ -36,6 +36,9 @@ Config via env (optional): `REGION` (us-east-1), `INSTANCE_TYPE` (t3.small),
   exposed over public HTTP.
 - **No inbound HTTP.** The security group allows SSH **from your IP only**. nginx binds
   to `127.0.0.1`. View reports through `./deploy-scanner.sh tunnel`, not a public port.
+- **SSH host keys** go in a dedicated file (`~/.ssh/known_hosts.jrox-scanner`, override with
+  `SCANNER_KNOWN_HOSTS`), not your main `known_hosts`. Verification stays on (`accept-new`);
+  `up`/`rebuild` clears the stale entry for a recycled IP so it re-learns without a mismatch.
 - **Data + IP are disposable.** `down`/`rebuild` destroy the SQLite database and release
   the public IP. Do not treat this instance as a system of record.
 - **Egress IP changes on every rebuild**, so store WAFs cannot allowlist it — expect

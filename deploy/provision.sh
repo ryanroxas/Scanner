@@ -68,6 +68,11 @@ if ! grep -qE '^APP_KEY=.+' .env; then
   as_app "$PHP" artisan key:generate --force
 fi
 
+log "Clearing cached config so the instance .env is authoritative (must precede migrate)"
+# config:clear only (filesystem). The broader clear-all command also clears the DB
+# cache store, which needs the 'cache' table that migrate has not created yet.
+as_app "$PHP" artisan config:clear
+
 log "Running migrations"
 as_app "$PHP" artisan migrate --force
 

@@ -30,7 +30,17 @@ INSTANCE_TYPE="${INSTANCE_TYPE:-t3.small}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519.pub}"
 PROJECT_TAG="${PROJECT_TAG:-jrox-scanner}"
 
-SSH_OPTS="-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+# Host-key handling for a disposable box with a recycled, ever-changing IP:
+# keep verification ON (accept-new = trust-on-first-use, so an in-life key change
+# is still caught) but in a DEDICATED known_hosts file, so the operator's real
+# ~/.ssh/known_hosts is never touched. up/rebuild clears the stale entry for the
+# instance's IP first (reset_known_host), so a recycled IP re-learns cleanly
+# instead of aborting with a host-key mismatch.
+# Residual: first-connection MITM is still possible under TOFU; acceptable for a
+# single-operator lab box whose SG already restricts SSH to the operator's IP.
+# Gold-standard hardening (future): pin the key from `aws ec2 get-console-output`.
+KNOWN_HOSTS="${SCANNER_KNOWN_HOSTS:-$HOME/.ssh/known_hosts.jrox-scanner}"
+SSH_OPTS="-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$KNOWN_HOSTS"
 
 RSYNC_EXCLUDES=(
   --exclude='.git'
@@ -38,6 +48,7 @@ RSYNC_EXCLUDES=(
   --exclude='node_modules/'
   --exclude='.env'
   --exclude='database/*.sqlite'
+  --exclude='bootstrap/cache/*.php'
   --exclude='.superpowers/'
   --exclude='.claude/'
   --exclude='deploy/terraform/.terraform/'
@@ -94,6 +105,14 @@ ensure_init() {
   [ -d "$TF_DIR/.terraform" ] || tf init -input=false >/dev/null
 }
 
+# Drop any stale key for this IP from the dedicated known_hosts, so a recycled
+# public IP (common after rebuild) re-learns under accept-new instead of aborting.
+reset_known_host() {
+  local ip="$1"
+  mkdir -p "$(dirname "$KNOWN_HOSTS")"
+  [ -n "$ip" ] && ssh-keygen -R "$ip" -f "$KNOWN_HOSTS" >/dev/null 2>&1 || true
+}
+
 wait_for_ssh() {
   local ip="$1" i
   log "Waiting for SSH on $ip"
@@ -133,6 +152,7 @@ cmd_up() {
   tf apply -input=false -auto-approve "${vars[@]}"
   local ip; ip="$(instance_ip)"
   [ -n "$ip" ] || die "Terraform did not produce a public IP."
+  reset_known_host "$ip"
   wait_for_ssh "$ip"
   log "Waiting for cloud-init to finish (avoids apt lock contention)"
   remote "$ip" "cloud-init status --wait" || true
@@ -167,7 +187,7 @@ cmd_update() {
     && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction \
     && chown -R www-data:www-data ${REMOTE_APP_DIR} \
     && runuser -u www-data -- php artisan migrate --force \
-    && runuser -u www-data -- php artisan config:clear \
+    && runuser -u www-data -- php artisan optimize:clear \
     && systemctl restart scanner-queue.service \
     && systemctl restart scanner-schedule.timer'"
   log "Update complete (instance IP unchanged: $ip)."
