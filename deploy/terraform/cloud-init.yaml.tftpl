@@ -1,0 +1,21 @@
+#cloud-config
+# Minimal bootstrap only. The real provisioning is deploy/provision.sh, rsync'd
+# up and run by deploy-scanner.sh after the instance is reachable over SSH.
+package_update: true
+packages:
+  - rsync
+  - git
+
+runcmd:
+  # App directory, owned by www-data (php-fpm / queue worker / scheduler all run as www-data).
+  - [mkdir, -p, /var/www/scanner]
+  - [chown, -R, "www-data:www-data", /var/www/scanner]
+  # Readiness marker the deploy script waits on before rsync + provision.
+  - [touch, /var/lib/cloud/scanner-bootstrap-done]
+
+write_files:
+  - path: /etc/profile.d/scanner.sh
+    permissions: "0644"
+    content: |
+      # Scanner app lives here; deploy-scanner.sh rsyncs into it.
+      export SCANNER_APP_DIR=/var/www/scanner

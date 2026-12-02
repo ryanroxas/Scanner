@@ -1,0 +1,16 @@
+# Terraform provider cache and runtime state — never committed.
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# The dependency lock file IS committed for reproducible provider versions.
+!.terraform.lock.hcl
