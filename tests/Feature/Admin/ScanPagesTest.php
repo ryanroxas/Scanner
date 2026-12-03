@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Models\Finding;
+use App\Models\Scan;
+use App\Models\Store;
+use App\Scanner\Severity;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ScanPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_root_redirects_to_scans(): void
+    {
+        $this->get('/')->assertRedirect('/scans');
+    }
+
+    public function test_index_lists_scans_newest_first_with_severity_counts(): void
+    {
+        $alpha = Store::factory()->create(['name' => 'Alpha Store']);
+        $bravo = Store::factory()->create(['name' => 'Bravo Store']);
+
+        $oldest = Scan::factory()->create(['store_id' => $alpha->id, 'created_at' => now()->subDays(2)]);
+        Scan::factory()->create(['store_id' => $bravo->id, 'created_at' => now()->subDay()]);
+        $newest = Scan::factory()->create([
+            'store_id' => $bravo->id,
+            'created_at' => now(),
+            'summary_counts' => ['critical' => 7, 'high' => 2],
+        ]);
+
+        $response = $this->get('/scans');
+
+        $response->assertOk();
+        $response->assertSeeText('Alpha Store');
+        $response->assertSeeText('Bravo Store');
+        $response->assertSeeText('7');                       // critical count rendered
+        $response->assertSeeInOrder(["#{$newest->id}", "#{$oldest->id}"]); // newest first
+    }
+
+    public function test_show_lists_findings_sorted_by_severity_desc(): void
+    {
+        $scan = $this->scanWithFindings();
+
+        $response = $this->get("/scans/{$scan->id}");
+
+        $response->assertOk();
+        $response->assertSeeInOrder(['CritFinding', 'MedFinding', 'LowFinding']);
+    }
+
+    public function test_show_filters_by_severity_query(): void
+    {
+        $scan = $this->scanWithFindings();
+
+        $response = $this->get("/scans/{$scan->id}?severity=critical");
+
+        $response->assertOk();
+        $response->assertSeeText('CritFinding');
+        $response->assertDontSeeText('LowFinding');
+    }
+
+    public function test_show_renders_empty_state_for_scan_without_findings(): void
+    {
+        $store = Store::factory()->create(['name' => 'Empty Store']);
+        $scan = Scan::factory()->create([
+            'store_id' => $store->id,
+            'status' => 'error',
+            'summary_counts' => null,
+        ]);
+
+        $this->get("/scans/{$scan->id}")
+            ->assertOk()
+            ->assertSeeText('Empty Store');
+    }
+
+    private function scanWithFindings(): Scan
+    {
+        $store = Store::factory()->create();
+        $scan = Scan::factory()->create(['store_id' => $store->id]);
+
+        foreach ([
+            ['title' => 'LowFinding', 'severity' => Severity::Low],
+            ['title' => 'CritFinding', 'severity' => Severity::Critical],
+            ['title' => 'MedFinding', 'severity' => Severity::Medium],
+        ] as $f) {
+            Finding::factory()->create([
+                'scan_id' => $scan->id,
+                'store_id' => $store->id,
+                'title' => $f['title'],
+                'severity' => $f['severity'],
+            ]);
+        }
+
+        return $scan;
+    }
+}

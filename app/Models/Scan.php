@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Scan extends Model
 {
+    use HasFactory;
+
     protected $fillable = ['store_id', 'trigger', 'status', 'started_at', 'finished_at', 'summary_counts', 'error', 'reported_at'];
 
     protected $casts = [
