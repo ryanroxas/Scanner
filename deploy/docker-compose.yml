@@ -1,0 +1,65 @@
+# JROX Scanner stack: Caddy edge (TLS + basic-auth on 443) → FrankenPHP app,
+# plus a queue worker and the scheduler. SQLite on the scanner-data volume.
+#
+#   cd deploy
+#   # secrets/stack.env (APP_KEY, SCANNER_BASIC_AUTH_*) and secrets/scanner.{crt,key}
+#   # are written by deploy-scanner.sh; then:
+#   docker compose up -d --build
+name: jrox-scanner
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/docker/app.Dockerfile
+  image: jrox-scanner-app:latest
+  env_file:
+    - ${SCANNER_STACK_ENV:-secrets/stack.env}
+  volumes:
+    - scanner-data:/data
+    - scanner-storage:/app/storage/app
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *app
+    entrypoint: ["/usr/local/bin/entrypoint-app.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8000/up\")!==false?0:1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  queue-worker:
+    <<: *app
+    entrypoint: ["/usr/local/bin/entrypoint-queue.sh"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    entrypoint: ["/usr/local/bin/entrypoint-scheduler.sh"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${SCANNER_HTTPS_PORT:-443}:443"
+    volumes:
+      - ${SCANNER_CADDYFILE:-secrets/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ${SCANNER_CERT_DIR:-./secrets}:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  scanner-data:
+  scanner-storage:
+  caddy-data:
+  caddy-config:

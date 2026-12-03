@@ -1,0 +1,23 @@
+# Template — deploy-scanner.sh (and the compose smoke test) render this into
+# secrets/Caddyfile, substituting the basic-auth user and bcrypt hash literally
+# (the hash contains `$`, which must not pass through env interpolation).
+#
+# Edge: TLS on 443 with a mounted self-signed cert, basic-auth on every route,
+# reverse-proxy to the FrankenPHP app. Only 443 is published (SG blocks the rest),
+# so auto_https must not stand up an :80 redirector.
+{
+	auto_https disable_redirects
+}
+
+scanner.local {
+	tls /certs/scanner.crt /certs/scanner.key
+
+	basic_auth {
+		__BASIC_AUTH_USER__ __BASIC_AUTH_HASH__
+	}
+
+	reverse_proxy app:8000 {
+		header_up X-Forwarded-Proto https
+		header_up X-Forwarded-Host {host}
+	}
+}

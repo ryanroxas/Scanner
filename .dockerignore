@@ -1,0 +1,11 @@
+.git
+.github
+.claude
+node_modules
+vendor
+.env
+.env.*
+database/*.sqlite
+storage/logs/*
+deploy/secrets
+bootstrap/cache/*.php
