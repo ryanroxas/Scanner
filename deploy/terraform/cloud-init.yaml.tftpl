@@ -1,15 +1,16 @@
 #cloud-config
 # Minimal bootstrap only. The real provisioning is deploy/provision.sh, rsync'd
-# up and run by deploy-scanner.sh after the instance is reachable over SSH.
+# up and run by deploy-scanner.sh after the instance is reachable over SSH
+# (installs Docker + swap and brings the compose stack up).
 package_update: true
 packages:
   - rsync
   - git
 
 runcmd:
-  # App directory, owned by www-data (php-fpm / queue worker / scheduler all run as www-data).
-  - [mkdir, -p, /var/www/scanner]
-  - [chown, -R, "www-data:www-data", /var/www/scanner]
+  # Compose project dir. rsync writes here (as root via sudo); the stack runs
+  # as Docker containers, so no www-data / web-root ownership is needed.
+  - [mkdir, -p, /opt/scanner]
   # Readiness marker the deploy script waits on before rsync + provision.
   - [touch, /var/lib/cloud/scanner-bootstrap-done]
 
@@ -17,5 +18,5 @@ write_files:
   - path: /etc/profile.d/scanner.sh
     permissions: "0644"
     content: |
-      # Scanner app lives here; deploy-scanner.sh rsyncs into it.
-      export SCANNER_APP_DIR=/var/www/scanner
+      # Scanner compose project lives here; deploy-scanner.sh rsyncs into it.
+      export SCANNER_APP_DIR=/opt/scanner

@@ -1,104 +1,70 @@
 #!/usr/bin/env bash
 #
-# provision.sh — idempotent in-VM setup for the JROX Scanner.
+# provision.sh — idempotent in-VM setup for the dockerized JROX Scanner.
 #
 # Run as root with no arguments (deploy-scanner.sh does this over SSH after the
-# app tree is rsync'd to /var/www/scanner). Safe to re-run.
-#
-# Service activation (systemd units, nginx reload) is guarded behind a
-# systemd-availability check so the SAME script can be exercised inside a plain
-# container (no pid1 systemd) for testing; on the real EC2 instance systemd is
-# present, so services are enabled and started. Real activation is verified in
-# the end-to-end acceptance task.
+# app tree — including deploy/secrets/ — is rsync'd to /opt/scanner). Safe to
+# re-run. It installs Docker Engine + the compose plugin, guarantees swap (so a
+# t3.small can build the image without OOM), fully patches the base packages,
+# and brings the compose stack up. All app runtime (PHP 8.4, the queue worker,
+# the scheduler, the Caddy edge) lives in containers — nothing is installed on
+# the host for it.
 
 set -euo pipefail
 
-APP_DIR=/var/www/scanner
-APP_USER=www-data
-PHP=/usr/bin/php
+APP_DIR=/opt/scanner
+SWAPFILE=/swapfile
 
 export DEBIAN_FRONTEND=noninteractive
-export COMPOSER_ALLOW_SUPERUSER=1
 
 log() { printf '\n==> %s\n' "$*"; }
-as_app() { runuser -u "$APP_USER" -- "$@"; }
-have_systemd() { [ -d /run/systemd/system ]; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-log "Adding ondrej/php PPA (PHP 8.4 — required: composer.lock pins Symfony 8.1 which needs php>=8.4.1; Ubuntu 24.04 ships only 8.3)"
-apt-get update -y
-apt-get install -y software-properties-common ca-certificates
-add-apt-repository -y ppa:ondrej/php
-apt-get update -y
+log "Ensuring ${SWAPFILE} swap (>=2G) so image builds don't OOM on a small box"
+# Guarded + idempotent: only create/enable if this swapfile isn't already on.
+if ! swapon --show=NAME --noheadings | grep -qx "$SWAPFILE"; then
+  if [ ! -f "$SWAPFILE" ]; then
+    fallocate -l 2G "$SWAPFILE" 2>/dev/null || dd if=/dev/zero of="$SWAPFILE" bs=1M count=2048
+  fi
+  chmod 600 "$SWAPFILE"
+  mkswap "$SWAPFILE" 2>/dev/null || true
+  swapon "$SWAPFILE"
+fi
+grep -q "^${SWAPFILE} " /etc/fstab || printf '%s none swap sw 0 0\n' "$SWAPFILE" >> /etc/fstab
 
 log "Patching the base image (every up/rebuild fully updates installed packages)"
+apt-get update -y
 apt-get upgrade -y
+apt-get install -y ca-certificates curl
 
-log "Installing packages"
-apt-get install -y \
-  php8.4-cli php8.4-fpm php8.4-mbstring php8.4-xml php8.4-curl \
-  php8.4-sqlite3 php8.4-zip php8.4-bcmath php8.4-intl \
-  composer nginx
-
-log "Pinning the default php to 8.4 (the composer apt package can pull in 8.3 as a dep)"
-update-alternatives --set php /usr/bin/php8.4
-
-log "Raising PHP CLI memory_limit to 512M (advisory-sync headroom)"
-mkdir -p /etc/php/8.4/cli/conf.d
-printf 'memory_limit = 512M\n' > /etc/php/8.4/cli/conf.d/99-scanner.ini
-
-cd "$APP_DIR"
-
-log "Installing Composer dependencies"
-composer install --no-dev --optimize-autoloader --no-interaction
-
-log "Ensuring .env"
-if [ ! -f .env ]; then
-  cp deploy/env.scanner.tmpl .env
+log "Installing Docker Engine + compose plugin from Docker's official apt repo"
+install -m 0755 -d /etc/apt/keyrings
+if [ ! -f /etc/apt/keyrings/docker.asc ]; then
+  curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  chmod a+r /etc/apt/keyrings/docker.asc
 fi
+printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu %s stable\n' \
+  "$(dpkg --print-architecture)" "$(. /etc/os-release && echo "$VERSION_CODENAME")" \
+  > /etc/apt/sources.list.d/docker.list
+apt-get update -y
+# Pull the latest engine/compose each run so `rebuild` fully patches the stack.
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+systemctl enable --now docker
 
-log "Ensuring SQLite database file and writable storage"
-mkdir -p database storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
-touch database/database.sqlite
+cd "$APP_DIR/deploy"
 
-log "Setting ownership to ${APP_USER}"
-chown -R "${APP_USER}:${APP_USER}" "$APP_DIR"
+[ -f secrets/scanner.env ] \
+  || die "secrets/scanner.env missing — run './deploy-scanner.sh cert' locally first (it holds the stable APP_KEY and the basic-auth hash, and is rsync'd up with the cert)."
+[ -f secrets/Caddyfile ] \
+  || die "secrets/Caddyfile missing — './deploy-scanner.sh cert' renders it from scanner.env."
+[ -f secrets/scanner.crt ] && [ -f secrets/scanner.key ] \
+  || die "secrets/scanner.{crt,key} missing — './deploy-scanner.sh cert' generates the self-signed cert."
 
-log "Generating APP_KEY if absent"
-if ! grep -qE '^APP_KEY=.+' .env; then
-  as_app "$PHP" artisan key:generate --force
-fi
+log "Bringing the compose stack up (builds the app image; migrations run in the app entrypoint)"
+# scanner.env is the operator-held stack env; the Caddyfile and cert default
+# paths (secrets/Caddyfile, ./secrets) already match the compose file.
+export SCANNER_STACK_ENV=secrets/scanner.env
+docker compose up -d --build
 
-log "Clearing cached config so the instance .env is authoritative (must precede migrate)"
-# config:clear only (filesystem). The broader clear-all command also clears the DB
-# cache store, which needs the 'cache' table that migrate has not created yet.
-as_app "$PHP" artisan config:clear
-
-log "Running migrations"
-as_app "$PHP" artisan migrate --force
-
-log "Installing systemd units and nginx site"
-install -m 0644 deploy/systemd/scanner-queue.service      /etc/systemd/system/scanner-queue.service
-install -m 0644 deploy/systemd/scanner-schedule.service   /etc/systemd/system/scanner-schedule.service
-install -m 0644 deploy/systemd/scanner-schedule.timer     /etc/systemd/system/scanner-schedule.timer
-install -m 0644 deploy/nginx/scanner.conf                 /etc/nginx/sites-available/scanner
-ln -sf /etc/nginx/sites-available/scanner /etc/nginx/sites-enabled/scanner
-rm -f /etc/nginx/sites-enabled/default
-
-if have_systemd; then
-  log "Activating services (systemd present)"
-  systemctl daemon-reload
-  systemctl enable --now php8.4-fpm
-  nginx -t
-  systemctl enable --now nginx
-  systemctl reload nginx
-  systemctl enable --now scanner-queue.service
-  systemctl enable --now scanner-schedule.timer
-else
-  log "systemd not present (container?) — skipping service activation"
-  nginx -t || true
-fi
-
-log "Seeding advisory cache (best-effort)"
-as_app "$PHP" artisan scanner:advisory-sync || log "advisory-sync skipped/failed (non-fatal; daily scheduler retries)"
-
-log "Provision complete"
+log "Provision complete — stack is up on :443 (Caddy edge). Volumes persist across update/rebuild; 'down' wipes them."
+docker compose ps

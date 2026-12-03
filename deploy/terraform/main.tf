@@ -56,6 +56,14 @@ resource "aws_security_group" "scanner" {
     cidr_blocks = [var.operator_cidr]
   }
 
+  ingress {
+    description = "HTTPS (Caddy edge) from operator only"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [var.operator_cidr]
+  }
+
   egress {
     description = "All outbound (scan targets + OSV advisory sync)"
     from_port   = 0
