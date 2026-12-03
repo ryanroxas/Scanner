@@ -1,10 +1,11 @@
 # JROX Scanner stack: Caddy edge (TLS + basic-auth on 443) → FrankenPHP app,
 # plus a queue worker and the scheduler. SQLite on the scanner-data volume.
 #
-#   cd deploy
-#   # secrets/stack.env (APP_KEY, SCANNER_BASIC_AUTH_*) and secrets/scanner.{crt,key}
-#   # are written by deploy-scanner.sh; then:
-#   docker compose up -d --build
+# Run it through the operator CLI, which generates/renders the secrets and sets
+# the env the stack expects:
+#   ./deploy-scanner.sh cert     # writes secrets/scanner.env, scanner.{crt,key}, Caddyfile
+#   ./deploy-scanner.sh up       # (on the box) SCANNER_STACK_ENV=secrets/scanner.env docker compose up -d --build
+# A bare `docker compose up` works too once secrets/ exists (that's the default below).
 name: jrox-scanner
 
 x-app: &app
@@ -13,7 +14,7 @@ x-app: &app
     dockerfile: deploy/docker/app.Dockerfile
   image: jrox-scanner-app:latest
   env_file:
-    - ${SCANNER_STACK_ENV:-secrets/stack.env}
+    - ${SCANNER_STACK_ENV:-secrets/scanner.env}
   volumes:
     - scanner-data:/data
     - scanner-storage:/app/storage/app

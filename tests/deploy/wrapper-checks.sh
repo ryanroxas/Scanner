@@ -103,4 +103,20 @@ set -e
 grep -qiE 'drift|pending|rebuild' "$TMP/update.out" || { echo "FAIL: no drift message"; cat "$TMP/update.out"; exit 1; }
 echo "ok: update aborts on drift"
 
+echo "### 7. README documents the dockerized 443 stack, not the v1 runtime"
+R=deploy/README.md
+for bad in nginx php-fpm ondrej systemd 8080 /preview APP_ENV=local 2026-12-02; do
+  ! grep -qiF "$bad" "$R" || { echo "FAIL: README still mentions '$bad' (v1 runtime)"; exit 1; }
+done
+for need in cert scanner.local caddy; do
+  grep -qiF "$need" "$R" || { echo "FAIL: README missing '$need'"; exit 1; }
+done
+echo "ok: README reflects the dockerized stack"
+
+echo "### 8. compose env_file default + templates use scanner.env (the real file)"
+grep -q 'secrets/scanner.env' deploy/docker-compose.yml || { echo "FAIL: compose env_file default is not scanner.env"; exit 1; }
+! grep -q 'secrets/stack.env' deploy/docker-compose.yml || { echo "FAIL: compose still references stack.env"; exit 1; }
+! grep -qi 'stack\.env' deploy/env.scanner.tmpl || { echo "FAIL: env template still references stack.env"; exit 1; }
+echo "ok: scanner.env naming consistent"
+
 echo "### ALL WRAPPER CHECKS PASSED"
