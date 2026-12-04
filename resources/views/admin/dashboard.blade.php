@@ -191,22 +191,25 @@
                 <ul class="divide-y divide-zinc-800">
                     @foreach ($recent_scans as $scan)
                         @php $counts = $scan->summary_counts ?? []; @endphp
-                        <li class="flex items-center justify-between px-5 py-3">
-                            <div class="min-w-0">
-                                <a href="{{ route('admin.scans.show', $scan) }}" class="font-medium text-red-400 hover:text-red-300">#{{ $scan->id }}</a>
-                                <span class="ml-2 text-sm text-zinc-300">{{ $scan->store?->name ?? '—' }}</span>
-                                <div class="text-xs text-zinc-600">{{ $scan->status }} · {{ $scan->started_at?->diffForHumans() ?? '—' }}</div>
-                            </div>
-                            <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                                @foreach (['critical', 'high', 'medium', 'low', 'info'] as $sev)
-                                    @if (!empty($counts[$sev]))
-                                        <span class="inline-flex items-center gap-1">
-                                            <x-severity-badge :severity="$sev" />
-                                            <span class="text-xs font-semibold text-zinc-300">{{ $counts[$sev] }}</span>
-                                        </span>
-                                    @endif
-                                @endforeach
-                            </div>
+                        <li>
+                            <a href="{{ route('admin.scans.show', $scan) }}"
+                               class="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-zinc-800/50">
+                                <div class="min-w-0">
+                                    <span class="font-medium text-red-400">#{{ $scan->id }}</span>
+                                    <span class="ml-2 text-sm text-zinc-300">{{ $scan->store?->name ?? '—' }}</span>
+                                    <div class="text-xs text-zinc-600">{{ $scan->status }} · {{ $scan->started_at?->diffForHumans() ?? '—' }}</div>
+                                </div>
+                                <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                                    @foreach (['critical', 'high', 'medium', 'low', 'info'] as $sev)
+                                        @if (!empty($counts[$sev]))
+                                            <span class="inline-flex items-center gap-1">
+                                                <x-severity-badge :severity="$sev" />
+                                                <span class="text-xs font-semibold text-zinc-300">{{ $counts[$sev] }}</span>
+                                            </span>
+                                        @endif
+                                    @endforeach
+                                </div>
+                            </a>
                         </li>
                     @endforeach
                 </ul>

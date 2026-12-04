@@ -46,6 +46,7 @@ class DashboardPageTest extends TestCase
         $res->assertSee('https://nvd.nist.gov/vuln/detail/CVE-2025-4242');    // linked
         $res->assertSeeText('security_headers');                              // top categories
         $res->assertSeeText('Acme Store');                                    // recent scans
+        $res->assertSee(route('admin.scans.show', $scan), false);            // row links to the scan
     }
 
     public function test_non_cve_bulletins_fall_back_to_an_osv_link(): void
