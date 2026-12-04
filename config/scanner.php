@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 return [
+    // Admin login seeded by the `scanner:operator` command (run on deploy).
+    // Leave either blank to skip seeding.
+    'admin_email' => env('SCANNER_ADMIN_EMAIL'),
+    'admin_password' => env('SCANNER_ADMIN_PASSWORD'),
+
     // Max seconds any single HTTP probe may take.
     'http_timeout' => (int) env('SCANNER_HTTP_TIMEOUT', 10),
 

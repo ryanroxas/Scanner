@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Finding;
 use App\Models\Scan;
 use App\Models\Store;
+use App\Models\User;
 use App\Scanner\Severity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,6 +15,12 @@ use Tests\TestCase;
 class ScanPagesTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_root_redirects_to_scans(): void
     {
