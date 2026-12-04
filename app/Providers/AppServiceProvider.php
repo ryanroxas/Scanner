@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,5 +26,8 @@ class AppServiceProvider extends ServiceProvider
         // mail renders through CommonMark, so markdown link/image syntax would otherwise
         // reach the operator as a live link. This escapes '[' and '<' for markdown mail.
         Markdown::withSecuredEncoding();
+
+        // Already-authenticated users hitting the login page go to the dashboard.
+        RedirectIfAuthenticated::redirectUsing(fn () => route('admin.scans.index'));
     }
 }

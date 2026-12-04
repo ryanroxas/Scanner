@@ -24,7 +24,7 @@ class ScanController
 
         $filter = ($q = $request->query('severity')) ? Severity::tryFrom($q) : null;
 
-        $findings = $scan->findings()->get()
+        $findings = $scan->findings()->with('advisory')->get()
             ->sortByDesc(fn ($f) => $f->severity->rank())
             ->when($filter, fn ($c) => $c->where('severity', $filter))
             ->values();
