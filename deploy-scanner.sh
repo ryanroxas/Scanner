@@ -353,6 +353,10 @@ cmd_rebuild() {
 }
 
 cmd_down() {
+  # down is the one tf-mutating verb that skips preflight, but proxmox destroy
+  # still needs the provider creds (endpoint + token) or it aborts on the unset
+  # required var and leaves the VM running. Load them from keys.txt (no box needed).
+  [ "$TARGET" = proxmox ] && load_proxmox_creds
   ensure_init
   local ip; ip="$(instance_ip || true)"
   if [ -n "$ip" ]; then

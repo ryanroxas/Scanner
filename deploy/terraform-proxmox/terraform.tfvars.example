@@ -13,6 +13,9 @@
 
 # proxmox_node        = "Px"
 # vm_datastore        = "lvm"
+# image_datastore must have the "Import" content type enabled (Datacenter →
+# Storage → <datastore> → Content). PVE's default `local` ships with iso/vztmpl/
+# backup only, so without this the first apply fails at the image download.
 # image_datastore     = "local"
 # network_bridge      = "vmbr0"
 # ip_cidr             = "192.168.0.169/24"

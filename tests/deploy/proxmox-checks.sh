@@ -99,4 +99,25 @@ TARGET=bogus ./deploy-scanner.sh up >"$TMP/bogus.out" 2>&1
 set -e
 echo "ok: missing keys.txt + unknown target rejected"
 
+echo "### 9. TARGET=proxmox down loads creds, so terraform destroy has provider config"
+# Regression for the leak: cmd_down skips preflight, so without an explicit
+# load the destroy ran with TF_VAR_proxmox_* unset -> required-var error -> VM left running.
+STUB2="$TMP/bin2"; mkdir -p "$STUB2"; ENVLOG="$TMP/down.env"
+cat > "$STUB2/terraform" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do case "\$a" in
+  output)  echo "192.168.0.169"; exit 0 ;;
+  destroy) [ -n "\${TF_VAR_proxmox_endpoint:-}" ] && echo set >> "$ENVLOG" || echo UNSET >> "$ENVLOG"; exit 0 ;;
+esac; done
+exit 0
+EOF
+chmod +x "$STUB2/terraform"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$STUB2/ssh"; chmod +x "$STUB2/ssh"   # swallow the best-effort compose-down
+set +e
+PATH="$STUB2:$PATH" TARGET=proxmox SCANNER_KEYS_FILE="$TMP/keys.txt" SSH_KEY="$TMP/key.pub" \
+  ./deploy-scanner.sh down >"$TMP/down.out" 2>&1
+set -e
+grep -q set "$ENVLOG" 2>/dev/null || { echo "FAIL: terraform destroy ran without proxmox provider creds — the VM would leak"; cat "$TMP/down.out"; exit 1; }
+echo "ok: proxmox down loads creds before destroy"
+
 echo "### PROXMOX WRAPPER CHECKS PASSED"
