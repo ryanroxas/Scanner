@@ -13,9 +13,9 @@
     {{-- Sidebar --}}
     <aside class="hidden w-60 shrink-0 flex-col border-r border-red-900/40 bg-black lg:flex">
         <div class="flex h-16 items-center gap-3 border-b border-red-900/40 px-5">
-            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-sm font-bold text-white shadow-[0_0_12px_rgba(220,38,38,0.6)]">Rx</span>
+            <span class="font-display flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-sm font-bold text-white shadow-[0_0_12px_rgba(220,38,38,0.6)]">Rx</span>
             <div class="leading-tight">
-                <div class="text-sm font-semibold text-zinc-100">Rx Scanner</div>
+                <div class="font-display text-sm font-semibold tracking-wide text-zinc-100">Rx Scanner</div>
                 <div class="text-[11px] text-red-500/70">Security console</div>
             </div>
         </div>
@@ -48,7 +48,7 @@
     {{-- Main --}}
     <div class="flex min-w-0 flex-1 flex-col">
         <header class="flex h-16 items-center justify-between border-b border-red-900/40 bg-zinc-900/60 px-6 backdrop-blur">
-            <h1 class="text-base font-semibold tracking-tight text-zinc-100">@yield('heading', 'Dashboard')</h1>
+            <h1 class="font-display text-base font-semibold uppercase tracking-wide text-zinc-100">@yield('heading', 'Dashboard')</h1>
             <div class="flex items-center gap-4 text-sm">
                 <span class="hidden text-zinc-500 sm:inline">{{ auth()->user()?->email }}</span>
                 <form method="POST" action="{{ route('logout') }}">

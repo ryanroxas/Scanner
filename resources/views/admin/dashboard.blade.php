@@ -46,7 +46,7 @@
     <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
         {{-- Severity distribution --}}
         <div class="{{ $card }}">
-            <h2 class="text-sm font-semibold text-zinc-100">Security posture</h2>
+            <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Security posture</h2>
             <p class="text-xs text-zinc-500">Open findings by severity</p>
             <div class="mt-4 flex items-center gap-5">
                 <div class="relative h-40 w-40 shrink-0">
@@ -84,7 +84,7 @@
 
         {{-- Findings trend --}}
         <div class="{{ $card }} lg:col-span-2">
-            <h2 class="text-sm font-semibold text-zinc-100">Findings trend</h2>
+            <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Findings trend</h2>
             <p class="text-xs text-zinc-500">Total findings per recent scan</p>
             @php $tmax = max(1, ...array_map(fn ($t) => $t['total'], $trend ?: [['total' => 0]])); @endphp
             @if (empty($trend))
@@ -107,7 +107,7 @@
 
     {{-- Top categories --}}
     <div class="mt-5 {{ $card }}">
-        <h2 class="text-sm font-semibold text-zinc-100">Top finding categories</h2>
+        <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Top finding categories</h2>
         <p class="text-xs text-zinc-500">Where the open issues concentrate</p>
         @php $cmax = max(1, ...array_map(fn ($c) => $c['count'], $categories ?: [['count' => 0]])); @endphp
         @if (empty($categories))
@@ -135,7 +135,7 @@
         <div class="overflow-hidden rounded-xl border border-red-900/30 bg-zinc-900 shadow-sm shadow-black/40">
             <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-3">
                 <div>
-                    <h2 class="text-sm font-semibold text-zinc-100">Security bulletins</h2>
+                    <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Security bulletins</h2>
                     <p class="text-xs text-zinc-500">Latest synced CVE / GHSA advisories</p>
                 </div>
                 <span class="h-2 w-2 rounded-full {{ $stats['advisory_fresh'] ? 'bg-emerald-500' : 'bg-zinc-600' }}" title="advisory feed"></span>
@@ -182,7 +182,7 @@
         {{-- Recent scans --}}
         <div class="overflow-hidden rounded-xl border border-red-900/30 bg-zinc-900 shadow-sm shadow-black/40">
             <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-3">
-                <h2 class="text-sm font-semibold text-zinc-100">Recent scans</h2>
+                <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Recent scans</h2>
                 <a href="{{ route('admin.scans.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">View all →</a>
             </div>
             @if ($recent_scans->isEmpty())

@@ -5,7 +5,7 @@
     <div class="mb-5 rounded-xl border border-red-900/30 bg-zinc-900 p-5 shadow-sm shadow-black/40">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h2 class="text-lg font-semibold text-zinc-100">{{ $scan->store?->name ?? 'Unknown store' }}</h2>
+                <h2 class="font-display text-lg font-semibold tracking-wide text-zinc-100">{{ $scan->store?->name ?? 'Unknown store' }}</h2>
                 <p class="mt-1 text-sm text-zinc-500">
                     <span class="capitalize">{{ $scan->status }}</span>
                     · {{ $scan->trigger }}

@@ -8,7 +8,7 @@
 
     <div class="overflow-hidden rounded-xl border border-red-900/30 bg-zinc-900 shadow-sm shadow-black/40">
         <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-3">
-            <h2 class="text-sm font-semibold text-zinc-100">All scans</h2>
+            <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">All scans</h2>
             <a href="{{ route('admin.stores.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">Manage stores →</a>
         </div>
         <table class="w-full text-sm">
