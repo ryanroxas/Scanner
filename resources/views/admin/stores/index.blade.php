@@ -40,7 +40,7 @@
                                     <button type="submit" class="rounded-lg border border-red-900/50 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-red-950/40 hover:text-white">Run scan now</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.stores.destroy', $store) }}"
-                                      onsubmit="return confirm('Delete {{ $store->name }} and ALL of its scans and findings? This cannot be undone.');">
+                                      onsubmit="return confirm({{ \Illuminate\Support\Js::from('Delete '.$store->name.' and ALL of its scans and findings? This cannot be undone.') }});">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="rounded-lg border border-red-900/50 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-red-950/40 hover:text-red-300">Delete</button>

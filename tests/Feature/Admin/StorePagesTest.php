@@ -32,6 +32,16 @@ class StorePagesTest extends TestCase
             ->assertSeeText('monthly');
     }
 
+    public function test_store_name_is_not_injected_into_the_delete_confirm_handler(): void
+    {
+        Store::factory()->create(['name' => "');alert(document.cookie);//"]);
+
+        $this->get('/stores')
+            ->assertOk()
+            // The raw breakout sequence must never reach the inline handler verbatim.
+            ->assertDontSee("confirm('Delete ');alert(document.cookie);//", false);
+    }
+
     public function test_create_form_renders(): void
     {
         $this->get('/stores/create')
