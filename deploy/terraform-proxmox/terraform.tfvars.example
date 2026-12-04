@@ -1,0 +1,29 @@
+# Example tfvars for the Proxmox target. Copy to terraform.tfvars ONLY if you want
+# to override the defaults in variables.tf — deploy-scanner.sh normally supplies
+# everything (facts as -var defaults, credentials via TF_VAR_* env from keys.txt).
+#
+# Do NOT put proxmox_endpoint / proxmox_api_token here — they come from keys.txt
+# via TF_VAR_proxmox_endpoint / TF_VAR_proxmox_api_token (kept out of the repo).
+
+# proxmox_insecure defaults to true because a homelab Proxmox node serves a
+# self-signed API cert; on a trusted LAN this is the pragmatic default. To harden,
+# trust the node's CA (/etc/pve/pve-root-ca.pem via SSL_CERT_FILE) or install a
+# real cert, then set proxmox_insecure = false here.
+# proxmox_insecure    = true
+
+# proxmox_node        = "Px"
+# vm_datastore        = "lvm"
+# image_datastore must have the "Import" content type enabled (Datacenter →
+# Storage → <datastore> → Content). PVE's default `local` ships with iso/vztmpl/
+# backup only, so without this the first apply fails at the image download.
+# image_datastore     = "local"
+# network_bridge      = "vmbr0"
+# ip_cidr             = "192.168.0.169/24"
+# gateway             = "192.168.0.1"
+# dns                 = "8.8.8.8"
+# ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+# project_tag         = "jrox-scanner"
+# vcpus               = 2
+# memory_mb           = 2048
+# disk_gb             = 20
+# ubuntu_image_url    = "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
