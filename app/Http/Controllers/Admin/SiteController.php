@@ -69,6 +69,7 @@ class SiteController
             'primary_url' => ['required', 'url', 'max:255'],
             'frequency' => ['required', 'in:daily,weekly,monthly'],
             'enabled' => ['nullable', 'boolean'],
+            'active_scanning_authorized' => ['nullable', 'boolean'],
             'checks' => ['nullable', 'array'],
             'checks.*' => [Rule::in(CheckCatalog::keys())],
         ]);
@@ -92,6 +93,7 @@ class SiteController
         $site->settings()->updateOrCreate([], [
             'frequency' => $data['frequency'],
             'enabled' => (bool) ($data['enabled'] ?? false),
+            'active_scanning_authorized' => (bool) ($data['active_scanning_authorized'] ?? false),
             // Empty selection means "run everything" rather than a dead scan.
             'enabled_checks' => $checks === [] ? null : array_values($checks),
         ]);

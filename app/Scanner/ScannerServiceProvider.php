@@ -16,9 +16,12 @@ use App\Scanner\Checks\DnsEmailAuthCheck;
 use App\Scanner\Checks\ExposedPathsCheck;
 use App\Scanner\Checks\MixedContentCheck;
 use App\Scanner\Checks\NpmAuditCheck;
+use App\Scanner\Checks\OpenRedirectCheck;
 use App\Scanner\Checks\PaymentPageCheck;
+use App\Scanner\Checks\ReflectedXssProbeCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\SecurityTxtCheck;
+use App\Scanner\Checks\SensitivePathProbeCheck;
 use App\Scanner\Checks\ServerBannerCheck;
 use App\Scanner\Checks\SubresourceIntegrityCheck;
 use App\Scanner\Checks\TlsConfigCheck;
@@ -57,6 +60,10 @@ class ScannerServiceProvider extends ServiceProvider
         ComposerAuditCheck::class,
         NpmAuditCheck::class,
         PaymentPageCheck::class,
+        // Active probes — gated behind verification + per-site authorisation.
+        OpenRedirectCheck::class,
+        ReflectedXssProbeCheck::class,
+        SensitivePathProbeCheck::class,
     ];
 
     public function register(): void

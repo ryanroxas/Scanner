@@ -55,6 +55,15 @@
                 </div>
                 <p class="mb-4 text-xs text-zinc-500">Choose which checks run for this site. Leave everything checked to run the full suite. Active probes send crafted requests and only run on verified, authorised sites.</p>
 
+                <label class="mb-4 flex items-start gap-2 rounded-lg border border-amber-900/40 bg-amber-950/20 p-3 text-sm text-amber-200">
+                    <input type="checkbox" name="active_scanning_authorized" value="1" @checked(old('active_scanning_authorized', $site->settings?->active_scanning_authorized ?? false))
+                           class="mt-0.5 h-4 w-4 rounded border-amber-700 bg-zinc-950 text-amber-500 focus:ring-amber-500/40">
+                    <span>
+                        <span class="font-semibold">Authorize active scanning</span> — I own or am permitted to actively test this site.
+                        Active probes (open redirect, reflected-XSS, path brute-force) send crafted requests and run only when this is enabled <em>and</em> the domain is verified.
+                    </span>
+                </label>
+
                 <div class="grid gap-5 sm:grid-cols-2">
                     @foreach ($groups as $group => $checks)
                         <fieldset class="rounded-lg border border-zinc-800 bg-zinc-950/40 p-4">

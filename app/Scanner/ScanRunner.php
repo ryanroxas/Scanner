@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Scanner;
 
 use App\Models\Scan;
+use App\Scanner\Checks\CheckCatalog;
 use App\Scanner\Contracts\Check;
 use App\Scanner\Reporting\ScanCompleted;
 use Illuminate\Http\Client\ConnectionException;
@@ -28,7 +29,12 @@ class ScanRunner
     {
         $scan->update(['status' => 'running', 'started_at' => now()]);
 
-        $profile = $scan->site?->settings;
+        $site = $scan->site;
+        $profile = $site?->settings;
+
+        // Active probes send crafted requests, so they run only when the site's
+        // DNS ownership is verified AND active scanning is explicitly authorised.
+        $activeAllowed = (bool) $site?->isVerified() && (bool) $profile?->active_scanning_authorized;
 
         $hadError = false;
         $counts = [];
@@ -40,6 +46,11 @@ class ScanRunner
                 // Honour the site's scan profile: a configured profile runs only
                 // the checks it lists; no profile runs everything applicable.
                 if ($profile !== null && ! $profile->runsCheck($key)) {
+                    continue;
+                }
+
+                // Gate active probes behind verification + authorisation.
+                if (CheckCatalog::isActive($key) && ! $activeAllowed) {
                     continue;
                 }
 

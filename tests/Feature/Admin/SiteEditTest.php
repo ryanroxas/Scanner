@@ -52,6 +52,31 @@ class SiteEditTest extends TestCase
         $this->assertEqualsCanonicalizing(['security_headers', 'tls_config'], $site->settings->enabled_checks);
     }
 
+    public function test_update_persists_active_scanning_authorization(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => 'X',
+            'primary_url' => 'https://x.example',
+            'frequency' => 'weekly',
+            'active_scanning_authorized' => '1',
+        ])->assertRedirect('/sites');
+
+        $this->assertTrue($site->settings->refresh()->active_scanning_authorized);
+    }
+
+    public function test_edit_page_shows_active_scanning_authorization_toggle(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->get("/sites/{$site->id}/edit")
+            ->assertOk()
+            ->assertSeeText('Authorize active scanning');
+    }
+
     public function test_update_rejects_unknown_check_keys(): void
     {
         $site = Site::factory()->create();

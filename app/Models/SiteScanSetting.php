@@ -9,13 +9,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SiteScanSetting extends Model
 {
-    protected $fillable = ['site_id', 'enabled', 'frequency', 'next_due_at', 'recipients', 'manifest_source', 'checkout_path', 'enabled_checks'];
+    protected $fillable = ['site_id', 'enabled', 'frequency', 'next_due_at', 'recipients', 'manifest_source', 'checkout_path', 'enabled_checks', 'active_scanning_authorized'];
 
     protected $casts = [
         'enabled' => 'boolean',
         'next_due_at' => 'datetime',
         'recipients' => 'array',
         'enabled_checks' => 'array',
+        'active_scanning_authorized' => 'boolean',
     ];
 
     public function site(): BelongsTo
