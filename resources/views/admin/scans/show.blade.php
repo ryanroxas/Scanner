@@ -1,6 +1,6 @@
 @extends('admin.layout')
-@section('title', 'Scan #'.$scan->id)
-@section('heading', 'Scan #'.$scan->id)
+@section('title', 'Scan '.$scan->public_id)
+@section('heading', 'Scan '.$scan->public_id)
 @section('content')
     <div class="mb-5 rounded-xl border border-red-900/30 bg-zinc-900 p-5 shadow-sm shadow-black/40">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -15,7 +15,15 @@
                     <p class="mt-2 rounded-lg bg-red-950/50 px-3 py-2 text-sm text-red-300">{{ $scan->error }}</p>
                 @endif
             </div>
-            <a href="{{ route('admin.scans.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">← All scans</a>
+            <div class="flex items-center gap-3">
+                <a href="{{ route('admin.scans.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">← All scans</a>
+                <form method="POST" action="{{ route('admin.scans.destroy', $scan) }}"
+                      onsubmit="return confirm('Delete scan {{ $scan->public_id }} and its findings? This cannot be undone.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-lg border border-red-900/50 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:bg-red-950/40 hover:text-red-300">Delete scan</button>
+                </form>
+            </div>
         </div>
     </div>
 

@@ -22,9 +22,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/scans', [ScanController::class, 'index'])->name('admin.scans.index');
     Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('admin.scans.show');
+    Route::delete('/scans/{scan}', [ScanController::class, 'destroy'])->name('admin.scans.destroy');
 
     Route::get('/stores', [StoreController::class, 'index'])->name('admin.stores.index');
     Route::get('/stores/create', [StoreController::class, 'create'])->name('admin.stores.create');
     Route::post('/stores', [StoreController::class, 'store'])->name('admin.stores.store');
     Route::post('/stores/{store}/scan', [StoreController::class, 'scan'])->name('admin.stores.scan');
+    Route::delete('/stores/{store}', [StoreController::class, 'destroy'])->name('admin.stores.destroy');
 });

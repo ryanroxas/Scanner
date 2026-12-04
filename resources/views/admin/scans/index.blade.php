@@ -20,13 +20,14 @@
                     <th class="px-5 py-2.5 font-medium">Trigger</th>
                     <th class="px-5 py-2.5 font-medium">Started</th>
                     <th class="px-5 py-2.5 font-medium">Findings</th>
+                    <th class="px-5 py-2.5"></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-zinc-800">
                 @forelse ($scans as $scan)
                     <tr class="hover:bg-zinc-800/40">
                         <td class="px-5 py-3">
-                            <a href="{{ route('admin.scans.show', $scan) }}" class="font-medium text-red-400 hover:text-red-300">#{{ $scan->id }}</a>
+                            <a href="{{ route('admin.scans.show', $scan) }}" class="font-mono font-medium text-red-400 hover:text-red-300">{{ $scan->public_id }}</a>
                         </td>
                         <td class="px-5 py-3 text-zinc-300">{{ $scan->store?->name }}</td>
                         <td class="px-5 py-3">
@@ -56,9 +57,17 @@
                                 </div>
                             @endif
                         </td>
+                        <td class="px-5 py-3 text-right">
+                            <form method="POST" action="{{ route('admin.scans.destroy', $scan) }}"
+                                  onsubmit="return confirm('Delete scan {{ $scan->public_id }} and its findings? This cannot be undone.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-lg border border-red-900/50 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-red-950/40 hover:text-red-300">Delete</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="px-5 py-10 text-center text-zinc-500">No scans yet. Add a store to get started.</td></tr>
+                    <tr><td colspan="7" class="px-5 py-10 text-center text-zinc-500">No scans yet. Add a store to get started.</td></tr>
                 @endforelse
             </tbody>
         </table>

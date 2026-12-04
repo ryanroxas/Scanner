@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Scan;
 use App\Scanner\Severity;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -35,5 +36,15 @@ class ScanController
             'severity' => $filter?->value,
             'severities' => Severity::cases(),
         ]);
+    }
+
+    public function destroy(Scan $scan): RedirectResponse
+    {
+        $code = $scan->public_id;
+        $scan->delete(); // findings cascade at the DB level
+
+        return redirect()
+            ->route('admin.scans.index')
+            ->with('status', "Scan {$code} deleted.");
     }
 }

@@ -46,14 +46,14 @@ class ScanPagesTest extends TestCase
         $response->assertSeeText('Alpha Store');
         $response->assertSeeText('Bravo Store');
         $response->assertSeeText('7');                       // critical count rendered
-        $response->assertSeeInOrder(["#{$newest->id}", "#{$oldest->id}"]); // newest first
+        $response->assertSeeInOrder([$newest->public_id, $oldest->public_id]); // newest first
     }
 
     public function test_show_lists_findings_sorted_by_severity_desc(): void
     {
         $scan = $this->scanWithFindings();
 
-        $response = $this->get("/scans/{$scan->id}");
+        $response = $this->get("/scans/{$scan->public_id}");
 
         $response->assertOk();
         $response->assertSeeInOrder(['CritFinding', 'MedFinding', 'LowFinding']);
@@ -63,7 +63,7 @@ class ScanPagesTest extends TestCase
     {
         $scan = $this->scanWithFindings();
 
-        $response = $this->get("/scans/{$scan->id}?severity=critical");
+        $response = $this->get("/scans/{$scan->public_id}?severity=critical");
 
         $response->assertOk();
         $response->assertSeeText('CritFinding');
@@ -90,7 +90,7 @@ class ScanPagesTest extends TestCase
             'advisory_id' => $advisory->id,
         ]);
 
-        $this->get("/scans/{$scan->id}")
+        $this->get("/scans/{$scan->public_id}")
             ->assertOk()
             ->assertSee('CVE-2025-0001')
             ->assertSee('https://nvd.nist.gov/vuln/detail/CVE-2025-0001');
@@ -108,7 +108,7 @@ class ScanPagesTest extends TestCase
             'check_key' => 'security_headers',
         ]);
 
-        $this->get("/scans/{$scan->id}")
+        $this->get("/scans/{$scan->public_id}")
             ->assertOk()
             ->assertSee('owasp.org/www-project-secure-headers');
     }
@@ -122,7 +122,7 @@ class ScanPagesTest extends TestCase
             'summary_counts' => null,
         ]);
 
-        $this->get("/scans/{$scan->id}")
+        $this->get("/scans/{$scan->public_id}")
             ->assertOk()
             ->assertSeeText('Empty Store');
     }

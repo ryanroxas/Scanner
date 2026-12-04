@@ -195,7 +195,7 @@
                             <a href="{{ route('admin.scans.show', $scan) }}"
                                class="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-zinc-800/50">
                                 <div class="min-w-0">
-                                    <span class="font-medium text-red-400">#{{ $scan->id }}</span>
+                                    <span class="font-mono text-sm font-medium text-red-400">{{ $scan->public_id }}</span>
                                     <span class="ml-2 text-sm text-zinc-300">{{ $scan->store?->name ?? '—' }}</span>
                                     <div class="text-xs text-zinc-600">{{ $scan->status }} · {{ $scan->started_at?->diffForHumans() ?? '—' }}</div>
                                 </div>

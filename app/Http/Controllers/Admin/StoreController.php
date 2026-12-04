@@ -52,4 +52,14 @@ class StoreController
 
         return redirect()->route('admin.scans.index')->with('status', "Queued a scan for {$store->name}.");
     }
+
+    public function destroy(Store $store): RedirectResponse
+    {
+        $name = $store->name;
+        $store->delete(); // scans, findings and settings cascade at the DB level
+
+        return redirect()
+            ->route('admin.stores.index')
+            ->with('status', "Deleted {$name} and all of its scans.");
+    }
 }

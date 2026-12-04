@@ -33,11 +33,19 @@
                         </td>
                         <td class="px-5 py-3 text-zinc-500">{{ $store->settings?->next_due_at?->diffForHumans() ?? '—' }}</td>
                         <td class="px-5 py-3 text-zinc-300">{{ $store->scans_count }}</td>
-                        <td class="px-5 py-3 text-right">
-                            <form method="POST" action="{{ route('admin.stores.scan', $store) }}">
-                                @csrf
-                                <button type="submit" class="rounded-lg border border-red-900/50 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-red-950/40 hover:text-white">Run scan now</button>
-                            </form>
+                        <td class="px-5 py-3">
+                            <div class="flex items-center justify-end gap-2">
+                                <form method="POST" action="{{ route('admin.stores.scan', $store) }}">
+                                    @csrf
+                                    <button type="submit" class="rounded-lg border border-red-900/50 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-red-950/40 hover:text-white">Run scan now</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.stores.destroy', $store) }}"
+                                      onsubmit="return confirm('Delete {{ $store->name }} and ALL of its scans and findings? This cannot be undone.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="rounded-lg border border-red-900/50 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-red-950/40 hover:text-red-300">Delete</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty
