@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in · JROX Scanner</title>
+    <title>Sign in · Rx Scanner</title>
     @if (file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
@@ -12,9 +12,9 @@
     <div class="flex min-h-full flex-col justify-center px-6 py-16">
         <div class="mx-auto w-full max-w-sm">
             <div class="mb-8 flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-lg font-bold text-white">JR</span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-lg font-bold text-white">Rx</span>
                 <div>
-                    <div class="text-sm font-semibold tracking-tight text-white">JROX Scanner</div>
+                    <div class="text-sm font-semibold tracking-tight text-white">Rx Scanner</div>
                     <div class="text-xs text-slate-400">Store security console</div>
                 </div>
             </div>

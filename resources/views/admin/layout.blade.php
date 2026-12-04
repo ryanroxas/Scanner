@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'JROX Scanner')</title>
+    <title>@yield('title', 'Rx Scanner')</title>
     @if (file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
@@ -13,9 +13,9 @@
     {{-- Sidebar --}}
     <aside class="hidden w-60 shrink-0 flex-col bg-slate-900 lg:flex">
         <div class="flex h-16 items-center gap-3 border-b border-slate-800 px-5">
-            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">JR</span>
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">Rx</span>
             <div class="leading-tight">
-                <div class="text-sm font-semibold text-white">JROX Scanner</div>
+                <div class="text-sm font-semibold text-white">Rx Scanner</div>
                 <div class="text-[11px] text-slate-400">Security console</div>
             </div>
         </div>
