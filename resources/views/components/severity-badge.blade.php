@@ -2,12 +2,13 @@
 @php
     $v = $severity instanceof \App\Scanner\Severity ? $severity->value : (string) $severity;
     $map = [
-        'critical' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
-        'high'     => 'bg-orange-50 text-orange-700 ring-orange-600/20',
-        'medium'   => 'bg-amber-50 text-amber-700 ring-amber-600/20',
-        'low'      => 'bg-sky-50 text-sky-700 ring-sky-600/20',
-        'info'     => 'bg-slate-100 text-slate-600 ring-slate-500/20',
-        'error'    => 'bg-zinc-100 text-zinc-700 ring-zinc-600/20',
+        'critical' => 'bg-red-500/15 text-red-300 ring-red-500/30',
+        'high'     => 'bg-orange-500/15 text-orange-300 ring-orange-500/30',
+        'medium'   => 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
+        'low'      => 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
+        'info'     => 'bg-zinc-500/15 text-zinc-300 ring-zinc-500/30',
+        'error'    => 'bg-zinc-500/15 text-zinc-400 ring-zinc-500/30',
+        'moderate' => 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
     ];
     $cls = $map[$v] ?? $map['info'];
 @endphp
