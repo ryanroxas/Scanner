@@ -1,20 +1,16 @@
-# Template — deploy-scanner.sh (and the compose smoke test) render this into
-# secrets/Caddyfile, substituting the basic-auth user and bcrypt hash literally
-# (the hash contains `$`, which must not pass through env interpolation).
+# Template — deploy-scanner.sh (and the compose smoke test) copy this verbatim
+# into secrets/Caddyfile. There are no substitutions: authentication is handled
+# by the application (Laravel session login), not the edge.
 #
-# Edge: TLS on 443 with a mounted self-signed cert, basic-auth on every route,
-# reverse-proxy to the FrankenPHP app. Only 443 is published (SG blocks the rest),
-# so auto_https must not stand up an :80 redirector.
+# Edge: TLS on 443 with a mounted self-signed cert, reverse-proxy to the
+# FrankenPHP app. Only 443 is published (SG/ufw block the rest), so auto_https
+# must not stand up an :80 redirector.
 {
 	auto_https disable_redirects
 }
 
 scanner.local {
 	tls /certs/scanner.crt /certs/scanner.key
-
-	basic_auth {
-		__BASIC_AUTH_USER__ __BASIC_AUTH_HASH__
-	}
 
 	reverse_proxy app:8000 {
 		header_up X-Forwarded-Proto https

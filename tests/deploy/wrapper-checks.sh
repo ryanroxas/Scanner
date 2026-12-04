@@ -49,21 +49,28 @@ echo "ok: provision has swap + docker + compose up"
 # ---------------------------------------------------------------------------
 echo "### 5. cert generates secrets once and is idempotent (stable APP_KEY)"
 SEC="$TMP/secrets"
-SCANNER_SECRETS_DIR="$SEC" SCANNER_BASIC_AUTH_PASSWORD=testpass ./deploy-scanner.sh cert >/dev/null
+SCANNER_SECRETS_DIR="$SEC" SCANNER_ADMIN_PASSWORD=testpass ./deploy-scanner.sh cert >/dev/null
 for f in scanner.crt scanner.key scanner.env Caddyfile; do
   [ -f "$SEC/$f" ] || { echo "FAIL: cert did not create $f"; exit 1; }
 done
 grep -qE '^APP_KEY=.+' "$SEC/scanner.env" || { echo "FAIL: scanner.env has no APP_KEY"; exit 1; }
-grep -qE '^SCANNER_BASIC_AUTH_HASH=.+' "$SEC/scanner.env" || { echo "FAIL: scanner.env has no hash"; exit 1; }
+grep -qE '^SCANNER_ADMIN_EMAIL=.+' "$SEC/scanner.env" || { echo "FAIL: scanner.env has no admin email"; exit 1; }
+grep -qE '^SCANNER_ADMIN_PASSWORD=.+' "$SEC/scanner.env" || { echo "FAIL: scanner.env has no admin password"; exit 1; }
+# The app owns auth now: the rendered Caddyfile proxies but must NOT basic-auth.
+grep -q 'reverse_proxy' "$SEC/Caddyfile" || { echo "FAIL: Caddyfile has no reverse_proxy"; exit 1; }
+! grep -qi 'basic_auth' "$SEC/Caddyfile" || { echo "FAIL: Caddyfile still carries basic_auth"; exit 1; }
 KEY1="$(grep '^APP_KEY=' "$SEC/scanner.env")"
+PW1="$(grep '^SCANNER_ADMIN_PASSWORD=' "$SEC/scanner.env")"
 CRT1="$(stat -c %Y "$SEC/scanner.crt")"
 sleep 1
-SCANNER_SECRETS_DIR="$SEC" SCANNER_BASIC_AUTH_PASSWORD=different ./deploy-scanner.sh cert >/dev/null
+SCANNER_SECRETS_DIR="$SEC" SCANNER_ADMIN_PASSWORD=different ./deploy-scanner.sh cert >/dev/null
 KEY2="$(grep '^APP_KEY=' "$SEC/scanner.env")"
+PW2="$(grep '^SCANNER_ADMIN_PASSWORD=' "$SEC/scanner.env")"
 CRT2="$(stat -c %Y "$SEC/scanner.crt")"
 [ "$KEY1" = "$KEY2" ] || { echo "FAIL: APP_KEY changed on second cert run"; exit 1; }
+[ "$PW1" = "$PW2" ] || { echo "FAIL: admin password changed on second cert run"; exit 1; }
 [ "$CRT1" = "$CRT2" ] || { echo "FAIL: cert overwrote existing scanner.crt"; exit 1; }
-echo "ok: cert idempotent, APP_KEY + cert stable"
+echo "ok: cert idempotent, APP_KEY + admin login + cert stable"
 
 # ---------------------------------------------------------------------------
 echo "### 6. update aborts on terraform drift (plan exit 2)"

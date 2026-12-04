@@ -20,7 +20,7 @@
 #   TARGET (aws) | proxmox — which infrastructure to stand up
 #   SSH_KEY (~/.ssh/id_ed25519.pub)  PROJECT_TAG (jrox-scanner)
 #   SCANNER_SECRETS_DIR (deploy/secrets)
-#   SCANNER_BASIC_AUTH_USER (operator)  SCANNER_BASIC_AUTH_PASSWORD (prompted)
+#   SCANNER_ADMIN_EMAIL (operator@scanner.local)  SCANNER_ADMIN_PASSWORD (auto-generated if unset)
 #   aws only: REGION (us-east-1), INSTANCE_TYPE (t3.small)
 #   proxmox only: SCANNER_KEYS_FILE (keys.txt — Proxmox API URL + token)
 
@@ -226,35 +226,28 @@ set_kv() { # file KEY VALUE  (replace KEY=... line, or append)
 }
 
 render_caddyfile() {
-  local user hash
-  user="$(grep '^SCANNER_BASIC_AUTH_USER=' "$SECRETS_DIR/scanner.env" | cut -d= -f2-)"
-  hash="$(grep '^SCANNER_BASIC_AUTH_HASH=' "$SECRETS_DIR/scanner.env" | cut -d= -f2-)"
-  sed -e "s|__BASIC_AUTH_USER__|$user|" -e "s|__BASIC_AUTH_HASH__|$hash|" \
-    "$CADDY_TMPL" > "$SECRETS_DIR/Caddyfile"
+  # No substitutions: the app owns authentication, so the template is literal.
+  cp "$CADDY_TMPL" "$SECRETS_DIR/Caddyfile"
 }
 
 cmd_cert() {
   command -v openssl >/dev/null 2>&1 || die "'openssl' is required to generate the cert."
-  command -v docker  >/dev/null 2>&1 || die "'docker' is required to hash the basic-auth password."
   mkdir -p "$SECRETS_DIR"
 
   if [ ! -f "$SECRETS_DIR/scanner.env" ]; then
-    local user pass hash key
-    user="${SCANNER_BASIC_AUTH_USER:-operator}"
-    pass="${SCANNER_BASIC_AUTH_PASSWORD:-}"
-    if [ -z "$pass" ]; then
-      read -rsp "Set a basic-auth password for user '$user': " pass; echo
-      [ -n "$pass" ] || die "password cannot be empty."
-    fi
-    log "Generating scanner.env (stable APP_KEY + basic-auth hash)"
-    hash="$(docker run --rm caddy:2 caddy hash-password --plaintext "$pass")"
+    local email pass key
+    email="${SCANNER_ADMIN_EMAIL:-operator@scanner.local}"
+    pass="${SCANNER_ADMIN_PASSWORD:-}"
+    # Unattended by default: generate a strong password when none is supplied.
+    [ -n "$pass" ] || pass="$(openssl rand -base64 18 | tr -dc 'A-Za-z0-9' | cut -c1-20)"
+    log "Generating scanner.env (stable APP_KEY + admin login)"
     key="base64:$(openssl rand -base64 32)"
     cp "$ENV_TMPL" "$SECRETS_DIR/scanner.env"
     set_kv "$SECRETS_DIR/scanner.env" APP_KEY "$key"
-    set_kv "$SECRETS_DIR/scanner.env" SCANNER_BASIC_AUTH_USER "$user"
-    set_kv "$SECRETS_DIR/scanner.env" SCANNER_BASIC_AUTH_HASH "$hash"
+    set_kv "$SECRETS_DIR/scanner.env" SCANNER_ADMIN_EMAIL "$email"
+    set_kv "$SECRETS_DIR/scanner.env" SCANNER_ADMIN_PASSWORD "$pass"
   else
-    log "scanner.env already present — keeping the existing APP_KEY and hash"
+    log "scanner.env already present — keeping the existing APP_KEY and admin login"
   fi
 
   if [ ! -f "$SECRETS_DIR/scanner.crt" ] || [ ! -f "$SECRETS_DIR/scanner.key" ]; then
@@ -300,13 +293,14 @@ cmd_up() {
 }
 
 print_ready() {
-  local ip="$1" user
-  user="$(grep '^SCANNER_BASIC_AUTH_USER=' "$SECRETS_DIR/scanner.env" 2>/dev/null | cut -d= -f2- || echo operator)"
+  local ip="$1" email
+  email="$(grep '^SCANNER_ADMIN_EMAIL=' "$SECRETS_DIR/scanner.env" 2>/dev/null | cut -d= -f2- || echo operator@scanner.local)"
   log "Ready."
   cat <<EOF
   Instance IP:   $ip
   Add to hosts:  echo "$ip scanner.local" | sudo tee -a /etc/hosts
-  Browse:        https://scanner.local      (basic-auth user: $user)
+  Browse:        https://scanner.local      (log in as: $email)
+  Password:      in $SECRETS_DIR/scanner.env (SCANNER_ADMIN_PASSWORD)
   Trust cert:    your browser will warn once (self-signed) — accept it, or import
                  $SECRETS_DIR/scanner.crt into your OS/browser trust store.
   SSH:           ./deploy-scanner.sh ssh
