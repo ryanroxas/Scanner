@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ScanController;
 use App\Http\Controllers\Admin\StoreController;
 use App\Http\Controllers\Auth\LoginController;
@@ -17,7 +18,7 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => redirect()->route('admin.scans.index'));
+    Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
 
     Route::get('/scans', [ScanController::class, 'index'])->name('admin.scans.index');
     Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('admin.scans.show');

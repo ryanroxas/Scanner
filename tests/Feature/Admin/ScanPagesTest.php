@@ -22,9 +22,9 @@ class ScanPagesTest extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
-    public function test_root_redirects_to_scans(): void
+    public function test_root_shows_the_dashboard(): void
     {
-        $this->get('/')->assertRedirect('/scans');
+        $this->get('/')->assertOk()->assertSeeText('Security posture');
     }
 
     public function test_index_lists_scans_newest_first_with_severity_counts(): void

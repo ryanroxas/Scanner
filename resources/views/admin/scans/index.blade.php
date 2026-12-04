@@ -1,32 +1,14 @@
 @extends('admin.layout')
-@section('title', 'Dashboard')
-@section('heading', 'Dashboard')
+@section('title', 'Scans')
+@section('heading', 'Scans')
 @section('content')
     @php
-        // Current posture = the most recent scan per store.
-        $latestPerStore = $scans->unique('store_id');
-        $sum = fn ($sev) => $latestPerStore->sum(fn ($s) => (int) data_get($s->summary_counts, $sev, 0));
-        $tiles = [
-            ['label' => 'Stores monitored', 'value' => $latestPerStore->count(), 'tone' => 'text-slate-900'],
-            ['label' => 'Total scans', 'value' => $scans->count(), 'tone' => 'text-slate-900'],
-            ['label' => 'Open critical', 'value' => $sum('critical'), 'tone' => 'text-rose-600'],
-            ['label' => 'Open high', 'value' => $sum('high'), 'tone' => 'text-orange-600'],
-        ];
         $order = ['critical', 'high', 'medium', 'low', 'info', 'error'];
     @endphp
 
-    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        @foreach ($tiles as $tile)
-            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-medium uppercase tracking-wide text-slate-500">{{ $tile['label'] }}</div>
-                <div class="mt-2 text-3xl font-semibold {{ $tile['tone'] }}">{{ $tile['value'] }}</div>
-            </div>
-        @endforeach
-    </div>
-
-    <div class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-            <h2 class="text-sm font-semibold text-slate-900">Recent scans</h2>
+            <h2 class="text-sm font-semibold text-slate-900">All scans</h2>
             <a href="{{ route('admin.stores.index') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Manage stores →</a>
         </div>
         <table class="w-full text-sm">

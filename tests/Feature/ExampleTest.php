@@ -11,12 +11,12 @@ class ExampleTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * The root path redirects to the admin scans list (when authenticated).
+     * The root path renders the security dashboard (when authenticated).
      */
-    public function test_the_root_redirects_to_scans(): void
+    public function test_the_root_shows_the_dashboard(): void
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get('/')->assertRedirect('/scans');
+        $this->get('/')->assertOk()->assertSeeText('Dashboard');
     }
 }

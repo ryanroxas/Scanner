@@ -21,7 +21,8 @@
         </div>
         @php
             $nav = [
-                ['label' => 'Dashboard', 'route' => 'admin.scans.index', 'active' => request()->routeIs('admin.scans.*')],
+                ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => request()->routeIs('admin.dashboard')],
+                ['label' => 'Scans', 'route' => 'admin.scans.index', 'active' => request()->routeIs('admin.scans.*')],
                 ['label' => 'Stores', 'route' => 'admin.stores.index', 'active' => request()->routeIs('admin.stores.*')],
             ];
         @endphp
