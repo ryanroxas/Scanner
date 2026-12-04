@@ -3,8 +3,12 @@
 namespace App\Providers;
 
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,5 +33,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Already-authenticated users hitting the login page go to the dashboard.
         RedirectIfAuthenticated::redirectUsing(fn () => route('admin.scans.index'));
+
+        // Brute-force cap on login. Keyed on the account (email), not the IP:
+        // the app trusts all proxies, so $request->ip() is attacker-spoofable
+        // via X-Forwarded-For and an IP-keyed limiter would be evadable.
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(10)->by('login|'.Str::lower((string) $request->input('email'))),
+        ]);
     }
 }

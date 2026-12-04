@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:login')
         ->name('login.attempt');
 });
 
