@@ -94,7 +94,7 @@
                     @foreach ($trend as $pt)
                         <div class="group flex flex-1 flex-col items-center justify-end">
                             <span class="mb-1 text-[11px] font-medium text-zinc-400">{{ $pt['total'] }}</span>
-                            <div class="w-full rounded-t bg-red-600/80 shadow-[0_0_10px_rgba(220,38,38,0.35)] transition group-hover:bg-red-500"
+                            <div class="w-full rounded-t bg-red-800/90 shadow-[0_0_6px_rgba(127,29,29,0.35)] transition group-hover:bg-red-700"
                                  style="height: {{ max(3, (int) round($pt['total'] / $tmax * 130)) }}px"
                                  title="Scan {{ $pt['label'] }}: {{ $pt['total'] }} findings"></div>
                             <span class="mt-1 truncate text-[10px] text-zinc-600">{{ $pt['label'] }}</span>
@@ -121,7 +121,7 @@
                             <span class="font-semibold text-zinc-100">{{ $c['count'] }}</span>
                         </div>
                         <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
-                            <div class="h-full rounded-full bg-red-600 shadow-[0_0_8px_rgba(220,38,38,0.4)]" style="width: {{ max(4, (int) round($c['count'] / $cmax * 100)) }}%"></div>
+                            <div class="h-full rounded-full bg-red-800 shadow-[0_0_5px_rgba(127,29,29,0.35)]" style="width: {{ max(4, (int) round($c['count'] / $cmax * 100)) }}%"></div>
                         </div>
                     </div>
                 @endforeach
