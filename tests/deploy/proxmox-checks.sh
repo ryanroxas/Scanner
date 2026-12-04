@@ -19,13 +19,15 @@ terraform -chdir="$TF" fmt -check -recursive >/dev/null
 echo "ok: terraform fmt"
 
 # ---------------------------------------------------------------------------
-echo "### 2. module is API-only (no ssh block, uncompressed image, download+import)"
-! grep -Eq 'ssh[[:space:]]*\{' "$TF/main.tf" || { echo "FAIL: module has an ssh block (breaks the no-node-SSH guarantee)"; exit 1; }
+echo "### 2. module shape (ssh block for disk import, uncompressed image, download+import)"
+# bpg performs import_from (and snippet uploads) over SSH to the node — the API
+# cannot do them alone — so the provider MUST carry an ssh block.
+grep -Eq 'ssh[[:space:]]*\{' "$TF/main.tf" || { echo "FAIL: provider missing the ssh block (bpg needs SSH for disk import)"; exit 1; }
 grep -q 'proxmox_virtual_environment_download_file' "$TF/main.tf" || { echo "FAIL: no download_file"; exit 1; }
 grep -q 'import_from' "$TF/main.tf" || { echo "FAIL: disk does not use import_from"; exit 1; }
-! grep -Eiq '\.(xz|zst|gz|bz2)"' "$TF"/*.tf || { echo "FAIL: compressed image URL (forces the SSH file_id path)"; exit 1; }
+! grep -Eiq '\.(xz|zst|gz|bz2)"' "$TF"/*.tf || { echo "FAIL: compressed image URL (unsupported by import_from)"; exit 1; }
 grep -q 'output "public_ip"' "$TF/outputs.tf" || { echo "FAIL: no public_ip output"; exit 1; }
-echo "ok: API-only module shape"
+echo "ok: module shape (ssh + import_from)"
 
 echo "### PROXMOX MODULE CHECKS PASSED"
 
