@@ -34,4 +34,9 @@ class Finding extends Model
     {
         return $this->belongsTo(Store::class);
     }
+
+    public function advisory(): BelongsTo
+    {
+        return $this->belongsTo(Advisory::class);
+    }
 }
