@@ -47,4 +47,20 @@ class DashboardPageTest extends TestCase
         $res->assertSeeText('security_headers');                              // top categories
         $res->assertSeeText('Acme Store');                                    // recent scans
     }
+
+    public function test_non_cve_bulletins_fall_back_to_an_osv_link(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Advisory::create([
+            'source' => 'osv', 'external_id' => 'MAL-2025-18834', 'ecosystem' => 'npm',
+            'package' => 'dropcrypt', 'references' => [], 'synced_at' => now(),
+        ]);
+
+        $res = $this->get('/');
+
+        $res->assertOk();
+        $res->assertSeeText('MAL-2025-18834');
+        $res->assertSee('https://osv.dev/vulnerability/MAL-2025-18834');
+    }
 }

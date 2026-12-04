@@ -149,7 +149,8 @@
                 <ul class="divide-y divide-zinc-800">
                     @foreach ($advisories as $a)
                         @php $url = \App\Scanner\Reporting\References::advisoryUrl((string) $a->external_id)
-                            ?? (is_array($a->references) ? ($a->references[0] ?? null) : null); @endphp
+                            ?? (is_array($a->references) && ! empty($a->references) ? $a->references[0] : null)
+                            ?? 'https://osv.dev/vulnerability/'.$a->external_id; @endphp
                         <li class="px-5 py-3">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
