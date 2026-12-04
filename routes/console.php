@@ -14,3 +14,7 @@ Schedule::job(new DispatchDueScansJob)->everyMinute()->withoutOverlapping();
 
 // Refresh the shared advisory cache daily (own cadence, independent of scan volume).
 Schedule::command('scanner:advisory-sync')->daily();
+
+// Re-check DNS ownership daily; a site whose TXT record is gone loses verification
+// and stops being scanned until it is re-verified.
+Schedule::command('scanner:verify-sites')->daily();

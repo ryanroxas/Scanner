@@ -28,5 +28,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/sites/create', [SiteController::class, 'create'])->name('admin.sites.create');
     Route::post('/sites', [SiteController::class, 'store'])->name('admin.sites.store');
     Route::post('/sites/{site}/scan', [SiteController::class, 'scan'])->name('admin.sites.scan');
+    Route::post('/sites/{site}/verify', [SiteController::class, 'verify'])->name('admin.sites.verify');
     Route::delete('/sites/{site}', [SiteController::class, 'destroy'])->name('admin.sites.destroy');
 });

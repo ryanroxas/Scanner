@@ -23,6 +23,8 @@ use App\Scanner\Sbom\PackageLockParser;
 use App\Scanner\Scheduling\OutboundRateLimiter;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\SocketCertificateFetcher;
+use App\Scanner\Verification\DnsTxtLookup;
+use App\Scanner\Verification\SystemDnsTxtLookup;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -42,6 +44,7 @@ class ScannerServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CertificateFetcher::class, SocketCertificateFetcher::class);
+        $this->app->bind(DnsTxtLookup::class, SystemDnsTxtLookup::class);
 
         $this->app->tag(self::CHECKS, 'scanner.checks');
 

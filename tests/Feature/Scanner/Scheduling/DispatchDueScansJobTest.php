@@ -18,9 +18,15 @@ class DispatchDueScansJobTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function site(string $name): Site
+    private function site(string $name, bool $verified = true): Site
     {
-        return Site::create(['name' => $name, 'primary_url' => 'https://'.$name.'.test']);
+        $site = Site::create(['name' => $name, 'primary_url' => 'https://'.$name.'.test']);
+
+        if ($verified) {
+            $site->forceFill(['verified_at' => now()])->save();
+        }
+
+        return $site;
     }
 
     private function setting(Site $site, bool $enabled, ?string $dueAt, string $frequency = 'weekly'): SiteScanSetting
@@ -71,6 +77,17 @@ class DispatchDueScansJobTest extends TestCase
         Bus::fake();
         $site = $this->site('nulldue');
         $this->setting($site, true, null);
+
+        (new DispatchDueScansJob)->handle();
+
+        Bus::assertNothingDispatched();
+    }
+
+    public function test_due_but_unverified_sites_are_not_dispatched(): void
+    {
+        Bus::fake();
+        $unverified = $this->site('unverified', verified: false);
+        $this->setting($unverified, true, Carbon::now()->subMinute()->toDateTimeString());
 
         (new DispatchDueScansJob)->handle();
 

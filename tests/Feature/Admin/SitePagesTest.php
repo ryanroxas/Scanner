@@ -94,4 +94,59 @@ class SitePagesTest extends TestCase
     {
         $this->get('/preview/scan/1')->assertNotFound();
     }
+
+    public function test_unverified_site_cannot_be_scanned(): void
+    {
+        Queue::fake();
+        $site = Site::factory()->unverified()->create();
+
+        $this->post("/sites/{$site->id}/scan")
+            ->assertRedirect('/sites')
+            ->assertSessionHas('error');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_verify_action_marks_the_site_verified_when_the_record_matches(): void
+    {
+        $site = Site::factory()->unverified()->create();
+        $this->app->instance(
+            \App\Scanner\Verification\DnsTxtLookup::class,
+            new \Tests\Support\FakeDnsTxtLookup([
+                $site->verificationName() => [$site->expectedTxtValue()],
+            ]),
+        );
+
+        $this->post("/sites/{$site->id}/verify")
+            ->assertRedirect('/sites')
+            ->assertSessionHas('status');
+
+        $this->assertTrue($site->fresh()->isVerified());
+    }
+
+    public function test_verify_action_reports_failure_when_the_record_is_missing(): void
+    {
+        $site = Site::factory()->unverified()->create();
+        $this->app->instance(
+            \App\Scanner\Verification\DnsTxtLookup::class,
+            new \Tests\Support\FakeDnsTxtLookup([]),
+        );
+
+        $this->post("/sites/{$site->id}/verify")
+            ->assertRedirect('/sites')
+            ->assertSessionHas('error');
+
+        $this->assertFalse($site->fresh()->isVerified());
+    }
+
+    public function test_index_shows_the_txt_record_for_an_unverified_site(): void
+    {
+        $site = Site::factory()->unverified()->create(['primary_url' => 'https://shop.example']);
+
+        $this->get('/sites')
+            ->assertOk()
+            ->assertSeeText('Unverified')
+            ->assertSeeText($site->verificationName())
+            ->assertSeeText($site->expectedTxtValue());
+    }
 }

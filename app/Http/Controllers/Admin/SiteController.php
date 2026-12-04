@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Site;
 use App\Scanner\Scheduling\ScanSiteJob;
+use App\Scanner\Verification\SiteVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -43,14 +44,31 @@ class SiteController
             'next_due_at' => now(),
         ]);
 
-        return redirect()->route('admin.sites.index')->with('status', "Added {$site->name}.");
+        return redirect()->route('admin.sites.index')
+            ->with('status', "Added {$site->name}. Add the DNS TXT record below, then verify to enable scanning.");
     }
 
     public function scan(Site $site): RedirectResponse
     {
+        if (! $site->isVerified()) {
+            return redirect()->route('admin.sites.index')
+                ->with('error', "Verify domain ownership for {$site->name} before scanning.");
+        }
+
         ScanSiteJob::dispatch($site, 'on_demand');
 
         return redirect()->route('admin.scans.index')->with('status', "Queued a scan for {$site->name}.");
+    }
+
+    public function verify(Site $site, SiteVerifier $verifier): RedirectResponse
+    {
+        if ($verifier->verify($site)) {
+            return redirect()->route('admin.sites.index')
+                ->with('status', "{$site->name} verified — scanning is enabled.");
+        }
+
+        return redirect()->route('admin.sites.index')
+            ->with('error', "Could not find the TXT record at {$site->verificationName()}. DNS can take a few minutes to propagate.");
     }
 
     public function destroy(Site $site): RedirectResponse

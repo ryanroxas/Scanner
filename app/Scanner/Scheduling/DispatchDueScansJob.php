@@ -26,6 +26,8 @@ class DispatchDueScansJob implements ShouldBeUnique, ShouldQueue
             ->where('enabled', true)
             ->whereNotNull('next_due_at')
             ->where('next_due_at', '<=', Carbon::now())
+            // Only scan sites whose DNS ownership is currently verified.
+            ->whereHas('site', fn ($q) => $q->whereNotNull('verified_at'))
             ->with('site')
             ->chunkById(500, function ($settings) use ($window) {
                 foreach ($settings as $setting) {

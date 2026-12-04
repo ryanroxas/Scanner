@@ -18,6 +18,13 @@ class SiteFactory extends Factory
             'name' => fake()->unique()->company(),
             'primary_url' => fake()->url(),
             'owner_email' => fake()->safeEmail(),
+            'verified_at' => now(), // sites are verified by default in tests
         ];
+    }
+
+    /** A site that has not completed DNS ownership verification. */
+    public function unverified(): static
+    {
+        return $this->state(fn () => ['verified_at' => null]);
     }
 }
