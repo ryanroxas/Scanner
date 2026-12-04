@@ -21,8 +21,7 @@ final class CheckCatalog
      * @var array<string, array{label: string, group: string, type: string}>
      */
     private const CHECKS = [
-        'tls_config' => ['label' => 'TLS configuration', 'group' => 'Transport', 'type' => self::PASSIVE],
-        'tls_certificate' => ['label' => 'TLS certificate expiry & chain', 'group' => 'Transport', 'type' => self::PASSIVE],
+        'tls_config' => ['label' => 'TLS configuration & certificate expiry', 'group' => 'Transport', 'type' => self::PASSIVE],
         'security_headers' => ['label' => 'Security response headers', 'group' => 'Headers', 'type' => self::PASSIVE],
         'cookie_flags' => ['label' => 'Cookie flags', 'group' => 'Headers', 'type' => self::PASSIVE],
         'cors_config' => ['label' => 'CORS misconfiguration', 'group' => 'Headers', 'type' => self::PASSIVE],

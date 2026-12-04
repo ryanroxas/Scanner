@@ -53,7 +53,7 @@ class PaymentPageHardeningTest extends TestCase
                 parent::__construct();
             }
 
-            public function fetch(string $url): Response
+            public function fetch(string $url, array $headers = []): Response
             {
                 $psr = new PsrResponse(200, ['Content-Security-Policy' => "script-src 'self'"], $this->html);
                 $response = new Response($psr);

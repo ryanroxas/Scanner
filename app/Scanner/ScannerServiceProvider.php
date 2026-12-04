@@ -9,11 +9,21 @@ use App\Scanner\Advisories\Osv\OsvRecordSource;
 use App\Scanner\Advisories\Osv\OsvSource;
 use App\Scanner\Checks\ComposerAuditCheck;
 use App\Scanner\Checks\CookieFlagsCheck;
+use App\Scanner\Checks\CorsConfigCheck;
+use App\Scanner\Checks\DirectoryListingCheck;
+use App\Scanner\Checks\DnsCaaCheck;
+use App\Scanner\Checks\DnsEmailAuthCheck;
 use App\Scanner\Checks\ExposedPathsCheck;
+use App\Scanner\Checks\MixedContentCheck;
 use App\Scanner\Checks\NpmAuditCheck;
 use App\Scanner\Checks\PaymentPageCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
+use App\Scanner\Checks\SecurityTxtCheck;
+use App\Scanner\Checks\ServerBannerCheck;
+use App\Scanner\Checks\SubresourceIntegrityCheck;
 use App\Scanner\Checks\TlsConfigCheck;
+use App\Scanner\Dns\DnsResolver;
+use App\Scanner\Dns\SystemDnsResolver;
 use App\Scanner\Reporting\ScanCompleted;
 use App\Scanner\Reporting\SendScanReport;
 use App\Scanner\Sbom\ComposerLockParser;
@@ -35,7 +45,15 @@ class ScannerServiceProvider extends ServiceProvider
         TlsConfigCheck::class,
         SecurityHeadersCheck::class,
         CookieFlagsCheck::class,
+        CorsConfigCheck::class,
+        ServerBannerCheck::class,
+        MixedContentCheck::class,
+        SubresourceIntegrityCheck::class,
+        SecurityTxtCheck::class,
         ExposedPathsCheck::class,
+        DirectoryListingCheck::class,
+        DnsEmailAuthCheck::class,
+        DnsCaaCheck::class,
         ComposerAuditCheck::class,
         NpmAuditCheck::class,
         PaymentPageCheck::class,
@@ -45,6 +63,7 @@ class ScannerServiceProvider extends ServiceProvider
     {
         $this->app->bind(CertificateFetcher::class, SocketCertificateFetcher::class);
         $this->app->bind(DnsTxtLookup::class, SystemDnsTxtLookup::class);
+        $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
 
         $this->app->tag(self::CHECKS, 'scanner.checks');
 

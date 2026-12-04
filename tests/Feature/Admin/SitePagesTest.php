@@ -139,6 +139,18 @@ class SitePagesTest extends TestCase
         $this->assertFalse($site->fresh()->isVerified());
     }
 
+    public function test_toggle_pause_disables_then_re_enables_scheduled_scans(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'next_due_at' => now()]);
+
+        $this->post("/sites/{$site->id}/toggle-pause")->assertRedirect('/sites');
+        $this->assertFalse($site->settings->refresh()->enabled);
+
+        $this->post("/sites/{$site->id}/toggle-pause")->assertRedirect('/sites');
+        $this->assertTrue($site->settings->refresh()->enabled);
+    }
+
     public function test_index_shows_the_txt_record_for_an_unverified_site(): void
     {
         $site = Site::factory()->unverified()->create(['primary_url' => 'https://shop.example']);

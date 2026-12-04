@@ -43,7 +43,7 @@
                         <td class="px-5 py-3">
                             <span class="capitalize text-zinc-300">{{ $site->settings?->frequency ?? '—' }}</span>
                             @if ($site->settings && ! $site->settings->enabled)
-                                <span class="ml-1 rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-400">disabled</span>
+                                <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-300 ring-1 ring-amber-500/30">Paused</span>
                             @endif
                         </td>
                         <td class="px-5 py-3 text-zinc-500">{{ $site->settings?->next_due_at?->diffForHumans() ?? '—' }}</td>
@@ -51,6 +51,14 @@
                         <td class="px-5 py-3">
                             <div class="flex items-center justify-end gap-2">
                                 <a href="{{ route('admin.sites.edit', $site) }}" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white">Edit</a>
+                                <form method="POST" action="{{ route('admin.sites.toggle-pause', $site) }}">
+                                    @csrf
+                                    @if ($site->settings?->enabled ?? true)
+                                        <button type="submit" class="rounded-lg border border-amber-800/50 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-950/40 hover:text-amber-200">Pause</button>
+                                    @else
+                                        <button type="submit" class="rounded-lg border border-emerald-800/50 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-950/40 hover:text-emerald-200">Resume</button>
+                                    @endif
+                                </form>
                                 @if ($site->isVerified())
                                     <form method="POST" action="{{ route('admin.sites.scan', $site) }}">
                                         @csrf

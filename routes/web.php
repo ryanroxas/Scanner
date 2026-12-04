@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/sites/{site}/edit', [SiteController::class, 'edit'])->name('admin.sites.edit');
     Route::put('/sites/{site}', [SiteController::class, 'update'])->name('admin.sites.update');
     Route::post('/sites/{site}/scan', [SiteController::class, 'scan'])->name('admin.sites.scan');
+    Route::post('/sites/{site}/toggle-pause', [SiteController::class, 'togglePause'])->name('admin.sites.toggle-pause');
     Route::post('/sites/{site}/verify', [SiteController::class, 'verify'])->name('admin.sites.verify');
     Route::delete('/sites/{site}', [SiteController::class, 'destroy'])->name('admin.sites.destroy');
 });

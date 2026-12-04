@@ -111,6 +111,21 @@ class SiteController
         return redirect()->route('admin.scans.index')->with('status', "Queued a scan for {$site->name}.");
     }
 
+    public function togglePause(Site $site): RedirectResponse
+    {
+        $settings = $site->settings()->firstOrCreate([], [
+            'enabled' => true,
+            'frequency' => 'weekly',
+            'next_due_at' => now(),
+        ]);
+
+        $settings->update(['enabled' => ! $settings->enabled]);
+
+        $word = $settings->enabled ? 'Resumed' : 'Paused';
+
+        return redirect()->route('admin.sites.index')->with('status', "{$word} scheduled scans for {$site->name}.");
+    }
+
     public function verify(Site $site, SiteVerifier $verifier): RedirectResponse
     {
         if ($verifier->verify($site)) {
