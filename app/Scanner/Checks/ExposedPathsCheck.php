@@ -8,7 +8,7 @@ use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
 use App\Scanner\Prober;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 
 class ExposedPathsCheck implements Check
 {
@@ -34,12 +34,12 @@ class ExposedPathsCheck implements Check
         return 'exposed_paths';
     }
 
-    public function appliesTo(StoreTarget $target): bool
+    public function appliesTo(SiteTarget $target): bool
     {
         return true;
     }
 
-    public function run(StoreTarget $target): array
+    public function run(SiteTarget $target): array
     {
         $base = rtrim($target->url, '/');
 

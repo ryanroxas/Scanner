@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Scanner;
 
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
 use App\Scanner\ScanRunner;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -20,8 +20,8 @@ class ScanRunnerAdvisoryIdTest extends TestCase
 
     public function test_persists_advisory_id_from_finding(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $scan = Scan::create(['store_id' => $store->id, 'trigger' => 'on_demand', 'status' => 'queued']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $scan = Scan::create(['site_id' => $site->id, 'trigger' => 'on_demand', 'status' => 'queued']);
 
         $check = new class implements Check
         {
@@ -30,18 +30,18 @@ class ScanRunnerAdvisoryIdTest extends TestCase
                 return 'composer_audit';
             }
 
-            public function appliesTo(StoreTarget $target): bool
+            public function appliesTo(SiteTarget $target): bool
             {
                 return true;
             }
 
-            public function run(StoreTarget $target): array
+            public function run(SiteTarget $target): array
             {
                 return [new FindingData('composer_audit', Severity::High, 'Vulnerable dep', ['x' => 1], 'pkg@1.0:GHSA-1', 42)];
             }
         };
 
-        (new ScanRunner([$check]))->run(new StoreTarget($store->id, 'https://shop.test'), $scan);
+        (new ScanRunner([$check]))->run(new SiteTarget($site->id, 'https://shop.test'), $scan);
 
         $this->assertDatabaseHas('findings', [
             'scan_id' => $scan->id,
@@ -52,8 +52,8 @@ class ScanRunnerAdvisoryIdTest extends TestCase
 
     public function test_non_sbom_finding_has_null_advisory_id(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $scan = Scan::create(['store_id' => $store->id, 'trigger' => 'on_demand', 'status' => 'queued']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $scan = Scan::create(['site_id' => $site->id, 'trigger' => 'on_demand', 'status' => 'queued']);
 
         $check = new class implements Check
         {
@@ -62,18 +62,18 @@ class ScanRunnerAdvisoryIdTest extends TestCase
                 return 'security_headers';
             }
 
-            public function appliesTo(StoreTarget $target): bool
+            public function appliesTo(SiteTarget $target): bool
             {
                 return true;
             }
 
-            public function run(StoreTarget $target): array
+            public function run(SiteTarget $target): array
             {
                 return [new FindingData('security_headers', Severity::Low, 'Missing header', [], 'csp')];
             }
         };
 
-        (new ScanRunner([$check]))->run(new StoreTarget($store->id, 'https://shop.test'), $scan);
+        (new ScanRunner([$check]))->run(new SiteTarget($site->id, 'https://shop.test'), $scan);
 
         $this->assertDatabaseHas('findings', ['check_key' => 'security_headers', 'advisory_id' => null]);
     }

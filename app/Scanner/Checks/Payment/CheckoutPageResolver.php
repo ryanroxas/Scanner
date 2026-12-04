@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Scanner\Checks\Payment;
 
-use App\Models\StoreScanSetting;
-use App\Scanner\StoreTarget;
+use App\Models\SiteScanSetting;
+use App\Scanner\SiteTarget;
 
 class CheckoutPageResolver
 {
-    public function resolve(StoreTarget $target): ?string
+    public function resolve(SiteTarget $target): ?string
     {
-        $setting = StoreScanSetting::query()->where('store_id', $target->storeId)->first();
+        $setting = SiteScanSetting::query()->where('site_id', $target->siteId)->first();
 
         $path = $setting?->checkout_path ?? config('scanner.checkout_path', '/checkout');
 

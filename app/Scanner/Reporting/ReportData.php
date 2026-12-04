@@ -6,7 +6,7 @@ namespace App\Scanner\Reporting;
 
 use App\Models\Finding;
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 
 final readonly class ReportData
 {
@@ -18,7 +18,7 @@ final readonly class ReportData
      * @param  string[]  $coverageGaps
      */
     public function __construct(
-        public Store $store,
+        public Site $site,
         public Scan $scan,
         public string $status,
         public array $summaryCounts,

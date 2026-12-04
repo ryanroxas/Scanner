@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Checks;
 
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Checks\Payment\CheckoutPageResolver;
 use App\Scanner\Checks\Payment\PaymentPageParser;
 use App\Scanner\Checks\PaymentPageCheck;
 use App\Scanner\Prober;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use GuzzleHttp\Psr7\Request as PsrRequest;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use GuzzleHttp\TransferStats;
@@ -29,9 +29,9 @@ class PaymentPageHardeningTest extends TestCase
         return new PaymentPageCheck(new CheckoutPageResolver, $prober ?? new Prober, new PaymentPageParser);
     }
 
-    private function store(): Store
+    private function site(): Site
     {
-        return Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        return Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
     }
 
     private function keys(array $findings): array
@@ -66,7 +66,7 @@ class PaymentPageHardeningTest extends TestCase
 
     public function test_scripts_on_the_redirected_host_are_first_party(): void
     {
-        $store = $this->store();
+        $site = $this->site();
 
         // shop.test/checkout redirects to a payment host; the page's own scripts are
         // served from there. They belong to the checkout, not to a third party.
@@ -75,7 +75,7 @@ class PaymentPageHardeningTest extends TestCase
             '<script src="https://checkout.shop.test/js/pay.js"></script>',
         ));
 
-        $findings = $check->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $check->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertNotContains('payment_script_inventory', $this->keys($findings));
         $this->assertNotContains('external_script_drift', $this->keys($findings));
@@ -83,14 +83,14 @@ class PaymentPageHardeningTest extends TestCase
 
     public function test_third_party_script_on_the_redirected_page_is_still_flagged(): void
     {
-        $store = $this->store();
+        $site = $this->site();
 
         $check = $this->check($this->proberLandingOn(
             'https://checkout.shop.test/pay',
             '<script src="https://evil.cdn.com/skim.js"></script>',
         ));
 
-        $findings = $check->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $check->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertContains('payment_script_inventory', $this->keys($findings));
     }
@@ -102,9 +102,9 @@ class PaymentPageHardeningTest extends TestCase
             200,
             ['Content-Security-Policy' => "script-src 'self'"],
         )]);
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertNotContains('payment_script_inventory', $this->keys($findings));
     }
@@ -117,9 +117,9 @@ class PaymentPageHardeningTest extends TestCase
             200,
             ['Content-Security-Policy' => "script-src 'self'"],
         )]);
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertNotContains('payment_script_inventory', $this->keys($findings));
     }
@@ -127,9 +127,9 @@ class PaymentPageHardeningTest extends TestCase
     public function test_connection_failure_emits_checkout_unreachable(): void
     {
         Http::fake(fn () => throw new ConnectionException('cURL error 6: could not resolve host'));
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertCount(1, $findings);
         $this->assertSame('payment_page', $findings[0]->checkKey);
@@ -156,9 +156,9 @@ class PaymentPageHardeningTest extends TestCase
     {
         $headers = $csp === null ? [] : ['Content-Security-Policy' => $csp];
         Http::fake(['https://shop.test/checkout' => Http::response('<html></html>', 200, $headers)]);
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertContains('payment_page_csp', $this->keys($findings), "expected weak: {$csp}");
     }
@@ -178,9 +178,9 @@ class PaymentPageHardeningTest extends TestCase
     public function test_strict_csp_is_not_flagged(string $csp): void
     {
         Http::fake(['https://shop.test/checkout' => Http::response('<html></html>', 200, ['Content-Security-Policy' => $csp])]);
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertNotContains('payment_page_csp', $this->keys($findings), "expected strong: {$csp}");
     }

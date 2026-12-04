@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Finding;
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,9 +17,9 @@ class DeleteActionsTest extends TestCase
 
     private function scanWithFinding(): Scan
     {
-        $store = Store::factory()->create();
-        $scan = Scan::factory()->create(['store_id' => $store->id]);
-        Finding::factory()->create(['scan_id' => $scan->id, 'store_id' => $store->id]);
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
+        Finding::factory()->create(['scan_id' => $scan->id, 'site_id' => $site->id]);
 
         return $scan;
     }
@@ -34,19 +34,19 @@ class DeleteActionsTest extends TestCase
 
         $this->assertDatabaseMissing('scans', ['id' => $scan->id]);
         $this->assertDatabaseMissing('findings', ['scan_id' => $scan->id]);
-        $this->assertDatabaseHas('stores', ['id' => $scan->store_id]); // store stays
+        $this->assertDatabaseHas('sites', ['id' => $scan->site_id]); // store stays
     }
 
     public function test_an_operator_can_delete_a_store_with_its_scans_and_findings(): void
     {
         $this->actingAs(User::factory()->create());
         $scan = $this->scanWithFinding();
-        $storeId = $scan->store_id;
+        $siteId = $scan->site_id;
 
-        $this->delete(route('admin.stores.destroy', $storeId))
-            ->assertRedirect(route('admin.stores.index'));
+        $this->delete(route('admin.sites.destroy', $siteId))
+            ->assertRedirect(route('admin.sites.index'));
 
-        $this->assertDatabaseMissing('stores', ['id' => $storeId]);
+        $this->assertDatabaseMissing('sites', ['id' => $siteId]);
         $this->assertDatabaseMissing('scans', ['id' => $scan->id]);
         $this->assertDatabaseMissing('findings', ['scan_id' => $scan->id]);
     }
@@ -64,8 +64,8 @@ class DeleteActionsTest extends TestCase
     {
         $scan = $this->scanWithFinding();
 
-        $this->delete(route('admin.stores.destroy', $scan->store_id))->assertRedirect('/login');
+        $this->delete(route('admin.sites.destroy', $scan->site_id))->assertRedirect('/login');
 
-        $this->assertDatabaseHas('stores', ['id' => $scan->store_id]);
+        $this->assertDatabaseHas('sites', ['id' => $scan->site_id]);
     }
 }

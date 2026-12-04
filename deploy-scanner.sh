@@ -13,8 +13,8 @@
 #   ./deploy-scanner.sh ssh        shell on the instance
 #   ./deploy-scanner.sh tunnel     forward localhost:8443 -> edge 443
 #   ./deploy-scanner.sh logs       tail the stack logs (app, queue, scheduler, caddy)
-#   ./deploy-scanner.sh add-store <url> [name]   create a store, enrolled in scheduling
-#   ./deploy-scanner.sh scan <store-id>          run an on-demand scan
+#   ./deploy-scanner.sh add-store <url> [name]   create a site, enrolled in scheduling
+#   ./deploy-scanner.sh scan <site-id>          run an on-demand scan
 #
 # Config via env (all optional):
 #   TARGET (aws) | proxmox — which infrastructure to stand up
@@ -304,7 +304,7 @@ print_ready() {
   Trust cert:    your browser will warn once (self-signed) — accept it, or import
                  $SECRETS_DIR/scanner.crt into your OS/browser trust store.
   SSH:           ./deploy-scanner.sh ssh
-  Add a store:   ./deploy-scanner.sh add-store <url> [name]
+  Add a site:     ./deploy-scanner.sh add-store <url> [name]
 EOF
 }
 
@@ -387,17 +387,17 @@ cmd_add_store() {
   [ -n "$url" ] || die "usage: ./deploy-scanner.sh add-store <url> [name]"
   local ip; ip="$(require_instance)"
   local php_expr
-  php_expr='$s=App\Models\Store::create(["name"=>"'"$name"'","primary_url"=>"'"$url"'"]);'
+  php_expr='$s=App\Models\Site::create(["name"=>"'"$name"'","primary_url"=>"'"$url"'"]);'
   php_expr+='$s->settings()->create(["enabled"=>true,"frequency"=>"weekly","next_due_at"=>now()]);'
   php_expr+='echo $s->id.PHP_EOL;'
-  log "Creating store for $url"
+  log "Creating site for $url"
   # HOME must be writable or psysh (tinker) refuses to start.
   rcompose "$ip" "exec -T -e HOME=/tmp app php artisan tinker --execute='${php_expr}'"
 }
 
 cmd_scan() {
   local id="${1:-}"
-  [ -n "$id" ] || die "usage: ./deploy-scanner.sh scan <store-id>"
+  [ -n "$id" ] || die "usage: ./deploy-scanner.sh scan <site-id>"
   local ip; ip="$(require_instance)"
   rcompose "$ip" "exec -T app php artisan scanner:scan ${id}"
 }

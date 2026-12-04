@@ -12,20 +12,20 @@ return [
     'http_timeout' => (int) env('SCANNER_HTTP_TIMEOUT', 10),
 
     // User-Agent presented to targets (identifies your own scanner).
-    'user_agent' => env('SCANNER_USER_AGENT', 'StoreScanner/1.0 (+security)'),
+    'user_agent' => env('SCANNER_USER_AGENT', 'RxScanner/1.0 (+security)'),
 
     // Days-before-expiry threshold that triggers a TLS finding.
     'tls_expiry_warning_days' => (int) env('SCANNER_TLS_EXPIRY_DAYS', 14),
 
-    // Base directory where the control-plane stages each store's lockfiles,
-    // as {manifest_path}/{store_id}/composer.lock and .../package-lock.json.
+    // Base directory where the control-plane stages each site's lockfiles,
+    // as {manifest_path}/{site_id}/composer.lock and .../package-lock.json.
     'manifest_path' => env('SCANNER_MANIFEST_PATH', storage_path('app/manifests')),
 
     // Seconds over which scheduled scans are randomly spread to avoid a thundering herd.
     'jitter_window_seconds' => (int) env('SCANNER_JITTER_WINDOW', 600),
 
-    // Upper bound (seconds) on a single scan's wall-clock; bounds the per-store
-    // overlap lock so a hard worker death can never wedge a store permanently.
+    // Upper bound (seconds) on a single scan's wall-clock; bounds the per-site
+    // overlap lock so a hard worker death can never wedge a site permanently.
     'scan_lock_seconds' => (int) env('SCANNER_SCAN_LOCK_SECONDS', 600),
 
     // Outbound request throttle (per target host).
@@ -38,7 +38,7 @@ return [
     'advisory_staleness_days' => (int) env('SCANNER_ADVISORY_STALENESS_DAYS', 3),
 
     // Path of the checkout/payment page to inspect for PCI payment-page checks.
-    // A per-store override lives in store_scan_settings.checkout_path; '' disables the checks.
+    // A per-site override lives in site_scan_settings.checkout_path; '' disables the checks.
     'checkout_path' => env('SCANNER_CHECKOUT_PATH', '/checkout'),
 
     // Hosts to treat as first-party (e.g. your own CDN) so their scripts aren't flagged third-party.

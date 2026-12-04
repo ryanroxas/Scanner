@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Scheduling;
 
-use App\Models\Store;
-use App\Scanner\Scheduling\ScanStoreJob;
+use App\Models\Site;
+use App\Scanner\Scheduling\ScanSiteJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -17,13 +17,13 @@ class OnDemandDispatchTest extends TestCase
     public function test_queue_flag_dispatches_scan_store_job_as_on_demand(): void
     {
         Queue::fake();
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
 
-        $this->artisan('scanner:scan', ['store' => $store->id, '--queue' => true])
+        $this->artisan('scanner:scan', ['site' => $site->id, '--queue' => true])
             ->assertSuccessful();
 
-        Queue::assertPushed(ScanStoreJob::class, function (ScanStoreJob $job) use ($store) {
-            return $job->store->id === $store->id && $job->trigger === 'on_demand';
+        Queue::assertPushed(ScanSiteJob::class, function (ScanSiteJob $job) use ($site) {
+            return $job->site->id === $site->id && $job->trigger === 'on_demand';
         });
     }
 
@@ -31,7 +31,7 @@ class OnDemandDispatchTest extends TestCase
     {
         Queue::fake();
 
-        $this->artisan('scanner:scan', ['store' => 999999, '--queue' => true])
+        $this->artisan('scanner:scan', ['site' => 999999, '--queue' => true])
             ->assertFailed();
 
         Queue::assertNothingPushed();

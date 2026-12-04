@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Checks;
 
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Checks\Payment\CheckoutPageResolver;
 use App\Scanner\Checks\Payment\PaymentPageParser;
 use App\Scanner\Checks\PaymentPageCheck;
 use App\Scanner\Prober;
 use App\Scanner\Reporting\Remediation;
 use App\Scanner\ScanRunner;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -41,11 +41,11 @@ class PaymentPageEndToEndTest extends TestCase
             ),
         ]);
 
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $scan = $site->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
         $check = new PaymentPageCheck(new CheckoutPageResolver, new Prober, new PaymentPageParser);
-        (new ScanRunner([$check]))->run(new StoreTarget($store->id, $store->primary_url), $scan);
+        (new ScanRunner([$check]))->run(new SiteTarget($site->id, $site->primary_url), $scan);
 
         $this->assertDatabaseHas('findings', ['scan_id' => $scan->id, 'check_key' => 'payment_script_inventory']);
         $this->assertDatabaseHas('findings', ['scan_id' => $scan->id, 'check_key' => 'payment_script_sri', 'severity' => 'medium']);

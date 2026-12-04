@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Scheduling;
 
-use App\Models\Store;
-use App\Models\StoreScanSetting;
+use App\Models\Site;
+use App\Models\SiteScanSetting;
 use App\Scanner\Scheduling\DispatchDueScansJob;
-use App\Scanner\Scheduling\ScanStoreJob;
+use App\Scanner\Scheduling\ScanSiteJob;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -18,15 +18,15 @@ class DispatchDueScansJobTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function store(string $name): Store
+    private function site(string $name): Site
     {
-        return Store::create(['name' => $name, 'primary_url' => 'https://'.$name.'.test']);
+        return Site::create(['name' => $name, 'primary_url' => 'https://'.$name.'.test']);
     }
 
-    private function setting(Store $store, bool $enabled, ?string $dueAt, string $frequency = 'weekly'): StoreScanSetting
+    private function setting(Site $site, bool $enabled, ?string $dueAt, string $frequency = 'weekly'): SiteScanSetting
     {
-        return StoreScanSetting::create([
-            'store_id' => $store->id,
+        return SiteScanSetting::create([
+            'site_id' => $site->id,
             'enabled' => $enabled,
             'frequency' => $frequency,
             'next_due_at' => $dueAt,
@@ -38,20 +38,20 @@ class DispatchDueScansJobTest extends TestCase
         $this->freezeTime();
         Bus::fake();
 
-        $due = $this->store('due');
+        $due = $this->site('due');
         $this->setting($due, true, Carbon::now()->subMinute()->toDateTimeString(), 'daily');
 
-        $future = $this->store('future');
+        $future = $this->site('future');
         $this->setting($future, true, Carbon::now()->addDay()->toDateTimeString());
 
-        $disabled = $this->store('disabled');
+        $disabled = $this->site('disabled');
         $this->setting($disabled, false, Carbon::now()->subMinute()->toDateTimeString());
 
         (new DispatchDueScansJob)->handle();
 
         // Only the due+enabled store is dispatched, as a scheduled scan.
-        Bus::assertDispatchedTimes(ScanStoreJob::class, 1);
-        Bus::assertDispatched(ScanStoreJob::class, fn (ScanStoreJob $job) => $job->store->id === $due->id && $job->trigger === 'scheduled');
+        Bus::assertDispatchedTimes(ScanSiteJob::class, 1);
+        Bus::assertDispatched(ScanSiteJob::class, fn (ScanSiteJob $job) => $job->site->id === $due->id && $job->trigger === 'scheduled');
 
         // next_due_at bumped one day forward (daily frequency) from now.
         $this->assertEquals(
@@ -69,8 +69,8 @@ class DispatchDueScansJobTest extends TestCase
     public function test_null_next_due_at_is_not_due(): void
     {
         Bus::fake();
-        $store = $this->store('nulldue');
-        $this->setting($store, true, null);
+        $site = $this->site('nulldue');
+        $this->setting($site, true, null);
 
         (new DispatchDueScansJob)->handle();
 

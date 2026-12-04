@@ -16,7 +16,7 @@ class AuthTest extends TestCase
     public function test_guest_is_redirected_to_login_from_admin(): void
     {
         $this->get('/scans')->assertRedirect('/login');
-        $this->get('/stores')->assertRedirect('/login');
+        $this->get('/sites')->assertRedirect('/login');
     }
 
     public function test_login_page_renders(): void

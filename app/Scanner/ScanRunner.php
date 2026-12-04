@@ -24,7 +24,7 @@ class ScanRunner
         $this->checks = is_array($checks) ? $checks : iterator_to_array($checks);
     }
 
-    public function run(StoreTarget $target, Scan $scan): Scan
+    public function run(SiteTarget $target, Scan $scan): Scan
     {
         $scan->update(['status' => 'running', 'started_at' => now()]);
 
@@ -71,13 +71,13 @@ class ScanRunner
     /**
      * @param  array<string,int>  $counts
      */
-    private function persistUnreachable(StoreTarget $target, Scan $scan, string $checkKey, Throwable $e, array &$counts): void
+    private function persistUnreachable(SiteTarget $target, Scan $scan, string $checkKey, Throwable $e, array &$counts): void
     {
         try {
             $this->persist($target, $scan, new FindingData(
                 $checkKey,
                 Severity::Error,
-                "Store unreachable at {$target->url} — {$checkKey} could not run",
+                "Site unreachable at {$target->url} — {$checkKey} could not run",
                 ['url' => $target->url, 'error' => $e->getMessage()],
                 'host_unreachable',
             ));
@@ -90,7 +90,7 @@ class ScanRunner
     /**
      * @param  array<string,int>  $counts
      */
-    private function persistError(StoreTarget $target, Scan $scan, string $checkKey, Throwable $e, array &$counts): void
+    private function persistError(SiteTarget $target, Scan $scan, string $checkKey, Throwable $e, array &$counts): void
     {
         try {
             $this->persist($target, $scan, new FindingData(
@@ -106,10 +106,10 @@ class ScanRunner
         }
     }
 
-    private function persist(StoreTarget $target, Scan $scan, FindingData $f): void
+    private function persist(SiteTarget $target, Scan $scan, FindingData $f): void
     {
         $scan->findings()->create([
-            'store_id' => $target->storeId,
+            'site_id' => $target->siteId,
             'check_key' => $f->checkKey,
             'severity' => $f->severity,
             'title' => $f->title,

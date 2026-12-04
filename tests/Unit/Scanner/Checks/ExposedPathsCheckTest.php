@@ -7,7 +7,7 @@ namespace Tests\Unit\Scanner\Checks;
 use App\Scanner\Checks\ExposedPathsCheck;
 use App\Scanner\Prober;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -24,7 +24,7 @@ class ExposedPathsCheckTest extends TestCase
             '*' => Http::response('Not Found', 404),
         ]);
 
-        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
         $env = collect($findings)->firstWhere('identity', '.env');
 
         $this->assertNotNull($env);
@@ -35,7 +35,7 @@ class ExposedPathsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response('Not Found', 404)]);
 
-        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
 
         $this->assertSame([], $findings);
     }
@@ -44,7 +44,7 @@ class ExposedPathsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response('<html><body>Page not found</body></html>', 200)]);
 
-        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
 
         $this->assertSame([], $findings);
     }
@@ -58,7 +58,7 @@ class ExposedPathsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response(self::SPA_SHELL, 200)]);
 
-        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
 
         $this->assertSame([], $findings);
     }
@@ -75,7 +75,7 @@ class ExposedPathsCheckTest extends TestCase
             '*' => Http::response(self::SPA_SHELL, 200),
         ]);
 
-        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
 
         $git = collect($findings)->firstWhere('identity', '.git/HEAD');
         $this->assertNotNull($git, 'real .git/HEAD exposure should be flagged');
@@ -97,7 +97,7 @@ class ExposedPathsCheckTest extends TestCase
             '*' => Http::response('Not Found', 404),
         ]);
 
-        $findings = (new ExposedPathsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        $findings = (new ExposedPathsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
 
         $this->assertSame([], $findings);
     }

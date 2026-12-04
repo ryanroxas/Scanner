@@ -3,7 +3,7 @@
 # and asserts the end-to-end edge + auth behaviors:
 #   1. unauthenticated request → 302 to /login   (app session auth gates everything)
 #   2. login form + POST credentials → reach /scans (200)
-#   3. POST create-store redirects to https       (trustProxies / X-Forwarded-Proto)
+#   3. POST create-site redirects to https       (trustProxies / X-Forwarded-Proto)
 #   4. a scan's detail renders a finding           (app + sqlite work end to end)
 #   5. the /data volume survives app recreate      (persistence across `update`)
 # Runs anywhere Docker is available. No AWS.
@@ -92,15 +92,15 @@ c="$(code $BASE/scans)"
 [ "$c" = "200" ] || { echo "FAIL: expected 200 on /scans after login, got $c"; exit 1; }
 echo "ok: authenticated session reaches the dashboard"
 
-echo "### 3. POST create-store redirects to https (trustProxies)"
-TOKEN="$(csrf $BASE/stores/create)"
+echo "### 3. POST create-site redirects to https (trustProxies)"
+TOKEN="$(csrf $BASE/sites/create)"
 [ -n "$TOKEN" ] || { echo "FAIL: no CSRF token on create form"; exit 1; }
 LOC="$(req -o /dev/null -D - \
   --data-urlencode "_token=$TOKEN" \
   --data-urlencode "name=SmokeStore" \
   --data-urlencode "primary_url=http://127.0.0.1:9" \
   --data-urlencode "frequency=weekly" \
-  $BASE/stores | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
+  $BASE/sites | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')"
 case "$LOC" in
   https://scanner.local*) echo "ok: redirect Location is https → $LOC" ;;
   *) echo "FAIL: expected https redirect Location, got '$LOC'"; exit 1 ;;
@@ -108,7 +108,7 @@ esac
 
 echo "### 4. run a scan; its detail renders"
 STORE_ID="$("${COMPOSE[@]}" exec -T -e HOME=/tmp app \
-  php artisan tinker --execute='echo \App\Models\Store::firstWhere("name","SmokeStore")->id;' | tr -dc 0-9)"
+  php artisan tinker --execute='echo \App\Models\Site::firstWhere("name","SmokeStore")->id;' | tr -dc 0-9)"
 [ -n "$STORE_ID" ] || { echo "FAIL: SmokeStore not persisted"; exit 1; }
 "${COMPOSE[@]}" exec -T app php artisan scanner:scan "$STORE_ID" >/dev/null 2>&1 || true
 SCAN_ID="$("${COMPOSE[@]}" exec -T -e HOME=/tmp app \

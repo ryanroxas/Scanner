@@ -23,7 +23,7 @@
             $nav = [
                 ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => request()->routeIs('admin.dashboard')],
                 ['label' => 'Scans', 'route' => 'admin.scans.index', 'active' => request()->routeIs('admin.scans.*')],
-                ['label' => 'Stores', 'route' => 'admin.stores.index', 'active' => request()->routeIs('admin.stores.*')],
+                ['label' => 'Sites', 'route' => 'admin.sites.index', 'active' => request()->routeIs('admin.sites.*')],
             ];
         @endphp
         <nav class="flex-1 space-y-1 px-3 py-4 text-sm">

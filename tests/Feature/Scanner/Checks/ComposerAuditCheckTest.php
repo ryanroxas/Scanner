@@ -10,7 +10,7 @@ use App\Scanner\Checks\ComposerAuditCheck;
 use App\Scanner\Sbom\Manifest;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Sbom\Package;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use App\Scanner\Versions\ComposerVersionComparator;
 use App\Scanner\Versions\Ecosystem;
 use App\Scanner\Versions\NpmVersionComparator;
@@ -33,7 +33,7 @@ class ComposerAuditCheckTest extends TestCase
         {
             public function __construct(private Manifest $manifest) {}
 
-            public function manifestFor(StoreTarget $target): ?Manifest
+            public function manifestFor(SiteTarget $target): ?Manifest
             {
                 return $this->manifest;
             }
@@ -66,7 +66,7 @@ class ComposerAuditCheckTest extends TestCase
             $this->matcher(),
         );
 
-        $findings = $check->run(new StoreTarget(7, 'https://shop.test'));
+        $findings = $check->run(new SiteTarget(7, 'https://shop.test'));
 
         $this->assertCount(1, $findings);
         $this->assertSame('composer_audit', $findings[0]->checkKey);
@@ -87,7 +87,7 @@ class ComposerAuditCheckTest extends TestCase
             $this->matcher(),
         );
 
-        $this->assertSame([], $check->run(new StoreTarget(7, 'https://shop.test')));
+        $this->assertSame([], $check->run(new SiteTarget(7, 'https://shop.test')));
     }
 
     public function test_ignores_npm_packages(): void
@@ -99,7 +99,7 @@ class ComposerAuditCheckTest extends TestCase
             $this->matcher(),
         );
 
-        $this->assertSame([], $check->run(new StoreTarget(7, 'https://shop.test')));
+        $this->assertSame([], $check->run(new SiteTarget(7, 'https://shop.test')));
     }
 
     public function test_null_manifest_yields_no_findings(): void
@@ -107,13 +107,13 @@ class ComposerAuditCheckTest extends TestCase
         $this->seedAdvisory();
         $provider = new class implements ManifestProvider
         {
-            public function manifestFor(StoreTarget $target): ?Manifest
+            public function manifestFor(SiteTarget $target): ?Manifest
             {
                 return null;
             }
         };
         $check = new ComposerAuditCheck($provider, new AdvisoryRepository, $this->matcher());
 
-        $this->assertSame([], $check->run(new StoreTarget(7, 'https://shop.test')));
+        $this->assertSame([], $check->run(new SiteTarget(7, 'https://shop.test')));
     }
 }

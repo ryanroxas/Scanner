@@ -6,7 +6,7 @@ namespace Tests\Unit\Scanner\Checks;
 
 use App\Scanner\Checks\CookieFlagsCheck;
 use App\Scanner\Prober;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ class CookieFlagsCheckTest extends TestCase
     {
         Http::fake(['*' => Http::response('ok', 200, ['Set-Cookie' => $setCookies])]);
 
-        return (new CookieFlagsCheck(new Prober))->run(new StoreTarget(1, 'https://a.test'));
+        return (new CookieFlagsCheck(new Prober))->run(new SiteTarget(1, 'https://a.test'));
     }
 
     public function test_flags_missing_flags_on_insecure_cookie(): void

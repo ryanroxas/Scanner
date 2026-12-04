@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -31,8 +31,8 @@ class ScanPublicIdTest extends TestCase
     public function test_scans_are_route_bound_by_public_id_not_the_numeric_key(): void
     {
         $this->actingAs(User::factory()->create());
-        $store = Store::factory()->create();
-        $scan = Scan::factory()->create(['store_id' => $store->id]);
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
 
         $this->get("/scans/{$scan->public_id}")->assertOk();
         // The sequential primary key must not resolve a scan (no enumeration).

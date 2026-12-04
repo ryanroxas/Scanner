@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Scanner\Reporting;
 
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Reporting\ReportBuilder;
 use App\Scanner\Reporting\ScanReportMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,11 +17,11 @@ class ScanReportMailTest extends TestCase
 
     private function scanWith(string $status, array $findings): Scan
     {
-        $store = Store::create(['name' => 'Acme Shop', 'primary_url' => 'https://shop.test', 'owner_email' => 'o@shop.test']);
-        $scan = $store->scans()->create(['trigger' => 'scheduled', 'status' => $status, 'finished_at' => now(), 'summary_counts' => []]);
+        $site = Site::create(['name' => 'Acme Shop', 'primary_url' => 'https://shop.test', 'owner_email' => 'o@shop.test']);
+        $scan = $site->scans()->create(['trigger' => 'scheduled', 'status' => $status, 'finished_at' => now(), 'summary_counts' => []]);
         foreach ($findings as $i => $f) {
             $scan->findings()->create([
-                'store_id' => $store->id,
+                'site_id' => $site->id,
                 'check_key' => $f['check_key'] ?? 'security_headers',
                 'severity' => $f['severity'],
                 'title' => $f['title'],

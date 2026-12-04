@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Checks;
 
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Checks\Payment\CheckoutPageResolver;
 use App\Scanner\Checks\Payment\PaymentPageParser;
 use App\Scanner\Checks\PaymentPageCheck;
 use App\Scanner\Prober;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -31,9 +31,9 @@ class PaymentPageCheckTest extends TestCase
         return new PaymentPageCheck(new CheckoutPageResolver, new Prober, new PaymentPageParser);
     }
 
-    private function store(): Store
+    private function site(): Site
     {
-        return Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        return Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
     }
 
     private function fakeCheckout(string $csp = "script-src 'self'"): void
@@ -51,9 +51,9 @@ class PaymentPageCheckTest extends TestCase
     public function test_reports_third_party_inventory_and_missing_sri(): void
     {
         $this->fakeCheckout();
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         // Two third-party scripts inventoried; the relative /js/app.js is first-party (ignored).
         $inventory = array_filter($findings, fn ($f) => $f->checkKey === 'payment_script_inventory');
@@ -70,9 +70,9 @@ class PaymentPageCheckTest extends TestCase
     {
         config(['scanner.first_party_hosts' => ['cdn.thirdparty.com']]);
         $this->fakeCheckout();
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertNotContains('payment_script_inventory', $this->keys($findings));
     }
@@ -83,54 +83,54 @@ class PaymentPageCheckTest extends TestCase
     public function test_unsafe_inline_csp_is_flagged(): void
     {
         $this->fakeCheckout("script-src 'self' 'unsafe-inline'");
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
         $this->assertContains('payment_page_csp', $this->keys($findings));
     }
 
     public function test_wildcard_csp_is_flagged(): void
     {
         $this->fakeCheckout('script-src *');
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
         $this->assertContains('payment_page_csp', $this->keys($findings));
     }
 
     public function test_strict_csp_is_not_flagged(): void
     {
         $this->fakeCheckout("default-src 'self'; script-src 'self'");
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
         $this->assertNotContains('payment_page_csp', $this->keys($findings));
     }
 
     public function test_csp_falls_back_to_default_src_when_script_src_absent(): void
     {
         $this->fakeCheckout("default-src 'self'");
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
         $this->assertNotContains('payment_page_csp', $this->keys($findings));
     }
 
     public function test_missing_csp_is_flagged(): void
     {
         Http::fake(['https://shop.test/checkout' => Http::response(self::CHECKOUT_HTML, 200)]);
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
         $this->assertContains('payment_page_csp', $this->keys($findings));
     }
 
     public function test_unreachable_checkout_emits_error_finding(): void
     {
         Http::fake(['https://shop.test/checkout' => Http::response('nope', 404)]);
-        $store = $this->store();
+        $site = $this->site();
 
-        $findings = $this->check()->run(new StoreTarget($store->id, $store->primary_url));
+        $findings = $this->check()->run(new SiteTarget($site->id, $site->primary_url));
 
         $this->assertCount(1, $findings);
         $this->assertSame('payment_page', $findings[0]->checkKey);
@@ -139,9 +139,9 @@ class PaymentPageCheckTest extends TestCase
 
     public function test_applies_to_is_false_when_checkout_disabled(): void
     {
-        $store = $this->store();
-        $store->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'checkout_path' => '']);
+        $site = $this->site();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'checkout_path' => '']);
 
-        $this->assertFalse($this->check()->appliesTo(new StoreTarget($store->id, $store->primary_url)));
+        $this->assertFalse($this->check()->appliesTo(new SiteTarget($site->id, $site->primary_url)));
     }
 }

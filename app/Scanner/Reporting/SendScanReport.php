@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scanner\Reporting;
 
-use App\Models\Store;
+use App\Models\Site;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -25,12 +25,12 @@ class SendScanReport implements ShouldQueue
             return;
         }
 
-        $recipients = $this->recipients($scan->store);
+        $recipients = $this->recipients($scan->site);
 
         if ($recipients === []) {
             Log::warning('Scan report has no recipients; skipping send', [
                 'scan_id' => $scan->id,
-                'store_id' => $scan->store_id,
+                'site_id' => $scan->site_id,
             ]);
             $scan->update(['reported_at' => now()]);
 
@@ -45,15 +45,15 @@ class SendScanReport implements ShouldQueue
     /**
      * @return string[]
      */
-    private function recipients(Store $store): array
+    private function recipients(Site $site): array
     {
         $emails = [];
 
-        if (is_string($store->owner_email) && $store->owner_email !== '') {
-            $emails[] = $store->owner_email;
+        if (is_string($site->owner_email) && $site->owner_email !== '') {
+            $emails[] = $site->owner_email;
         }
 
-        foreach ((array) ($store->settings?->recipients ?? []) as $recipient) {
+        foreach ((array) ($site->settings?->recipients ?? []) as $recipient) {
             if (is_string($recipient) && $recipient !== '') {
                 $emails[] = $recipient;
             }

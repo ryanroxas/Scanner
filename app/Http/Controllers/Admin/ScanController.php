@@ -15,13 +15,13 @@ class ScanController
     public function index(): View
     {
         return view('admin.scans.index', [
-            'scans' => Scan::with('store')->latest()->get(),
+            'scans' => Scan::with('site')->latest()->get(),
         ]);
     }
 
     public function show(Request $request, Scan $scan): View
     {
-        $scan->load('store');
+        $scan->load('site');
 
         $filter = ($q = $request->query('severity')) ? Severity::tryFrom($q) : null;
 

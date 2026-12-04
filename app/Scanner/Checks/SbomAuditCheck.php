@@ -9,7 +9,7 @@ use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use App\Scanner\Versions\Ecosystem;
 use App\Scanner\Versions\VersionMatcher;
 
@@ -25,7 +25,7 @@ abstract class SbomAuditCheck implements Check
 
     abstract protected function ecosystem(): Ecosystem;
 
-    public function appliesTo(StoreTarget $target): bool
+    public function appliesTo(SiteTarget $target): bool
     {
         // Always applicable in principle. A store with no manifest is handled
         // as a clean no-op inside run() (no findings) rather than skipped here,
@@ -36,7 +36,7 @@ abstract class SbomAuditCheck implements Check
     /**
      * @return FindingData[]
      */
-    public function run(StoreTarget $target): array
+    public function run(SiteTarget $target): array
     {
         $manifest = $this->manifests->manifestFor($target);
         if ($manifest === null) {

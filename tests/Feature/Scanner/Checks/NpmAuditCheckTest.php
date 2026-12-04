@@ -10,7 +10,7 @@ use App\Scanner\Checks\NpmAuditCheck;
 use App\Scanner\Sbom\Manifest;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Sbom\Package;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use App\Scanner\Versions\ComposerVersionComparator;
 use App\Scanner\Versions\Ecosystem;
 use App\Scanner\Versions\NpmVersionComparator;
@@ -28,7 +28,7 @@ class NpmAuditCheckTest extends TestCase
         {
             public function __construct(private Manifest $manifest) {}
 
-            public function manifestFor(StoreTarget $target): ?Manifest
+            public function manifestFor(SiteTarget $target): ?Manifest
             {
                 return $this->manifest;
             }
@@ -63,7 +63,7 @@ class NpmAuditCheckTest extends TestCase
         $this->seedNpmAdvisory();
 
         $findings = $this->check(new Package(Ecosystem::Npm, 'lodash', '4.17.20'))
-            ->run(new StoreTarget(7, 'https://shop.test'));
+            ->run(new SiteTarget(7, 'https://shop.test'));
 
         $this->assertCount(1, $findings);
         $this->assertSame('npm_audit', $findings[0]->checkKey);
@@ -76,7 +76,7 @@ class NpmAuditCheckTest extends TestCase
         $this->seedNpmAdvisory();
 
         $findings = $this->check(new Package(Ecosystem::Npm, 'lodash', '4.17.21'))
-            ->run(new StoreTarget(7, 'https://shop.test'));
+            ->run(new SiteTarget(7, 'https://shop.test'));
 
         $this->assertSame([], $findings);
     }

@@ -7,7 +7,7 @@ namespace Tests\Unit\Scanner\Checks;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Prober;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -18,7 +18,7 @@ class SecurityHeadersCheckTest extends TestCase
         Http::fake(['*' => Http::response('ok', 200, $headers)]);
         $check = new SecurityHeadersCheck(new Prober);
 
-        return $check->run(new StoreTarget(1, 'https://a.test'));
+        return $check->run(new SiteTarget(1, 'https://a.test'));
     }
 
     public function test_flags_all_missing_headers(): void

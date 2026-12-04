@@ -6,7 +6,7 @@ namespace Tests\Unit\Scanner\Checks;
 
 use App\Scanner\Checks\TlsConfigCheck;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\CertificateInfo;
 use DateTimeImmutable;
@@ -31,7 +31,7 @@ class TlsConfigCheckTest extends TestCase
     public function test_flags_expired_certificate_as_critical(): void
     {
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('-1 day')));
-        $findings = $check->run(new StoreTarget(1, 'https://a.test'));
+        $findings = $check->run(new SiteTarget(1, 'https://a.test'));
 
         $expired = collect($findings)->firstWhere('identity', 'expired');
         $this->assertNotNull($expired);
@@ -41,7 +41,7 @@ class TlsConfigCheckTest extends TestCase
     public function test_flags_soon_expiring_certificate_as_high(): void
     {
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('+3 days')));
-        $findings = $check->run(new StoreTarget(1, 'https://a.test'));
+        $findings = $check->run(new SiteTarget(1, 'https://a.test'));
 
         $this->assertSame('expiring', $findings[0]->identity);
         $this->assertSame(Severity::High, $findings[0]->severity);
@@ -50,7 +50,7 @@ class TlsConfigCheckTest extends TestCase
     public function test_no_findings_for_healthy_certificate(): void
     {
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('+90 days')));
-        $this->assertSame([], $check->run(new StoreTarget(1, 'https://a.test')));
+        $this->assertSame([], $check->run(new SiteTarget(1, 'https://a.test')));
     }
 
     private function fetcherThrowing(): CertificateFetcher
@@ -74,8 +74,8 @@ class TlsConfigCheckTest extends TestCase
     {
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('+90 days')));
 
-        $this->assertTrue($check->appliesTo(new StoreTarget(1, 'http://a.test')));
-        $this->assertTrue($check->appliesTo(new StoreTarget(1, 'https://a.test')));
+        $this->assertTrue($check->appliesTo(new SiteTarget(1, 'http://a.test')));
+        $this->assertTrue($check->appliesTo(new SiteTarget(1, 'https://a.test')));
     }
 
     public function test_http_store_that_serves_tls_is_assessed(): void
@@ -83,7 +83,7 @@ class TlsConfigCheckTest extends TestCase
         // Registered as http://, but 443 answers -- the usual http->https redirect case.
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('-1 day')));
 
-        $findings = $check->run(new StoreTarget(1, 'http://a.test'));
+        $findings = $check->run(new SiteTarget(1, 'http://a.test'));
 
         $this->assertSame('expired', $findings[0]->identity);
         $this->assertSame(Severity::Critical, $findings[0]->severity);
@@ -93,7 +93,7 @@ class TlsConfigCheckTest extends TestCase
     {
         $check = new TlsConfigCheck($this->fetcherThrowing());
 
-        $findings = $check->run(new StoreTarget(1, 'https://a.test'));
+        $findings = $check->run(new SiteTarget(1, 'https://a.test'));
 
         $this->assertCount(1, $findings);
         $this->assertSame('tls_config', $findings[0]->checkKey);
@@ -105,6 +105,6 @@ class TlsConfigCheckTest extends TestCase
     {
         $check = new TlsConfigCheck($this->fetcherReturning(new DateTimeImmutable('+90 days')));
 
-        $this->assertFalse($check->appliesTo(new StoreTarget(1, 'ftp://a.test')));
+        $this->assertFalse($check->appliesTo(new SiteTarget(1, 'ftp://a.test')));
     }
 }

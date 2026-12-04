@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner;
 
-use App\Models\Store;
-use App\Scanner\ScanStore;
+use App\Models\Site;
+use App\Scanner\ScanSite;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\CertificateInfo;
 use DateTimeImmutable;
@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-class ScanStoreTest extends TestCase
+class ScanSiteTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -25,7 +25,7 @@ class ScanStoreTest extends TestCase
             '*' => Http::response('ok', 200),
         ]);
 
-        $store = Store::create(['name' => 'Vuln', 'primary_url' => 'https://vuln.test']);
+        $site = Site::create(['name' => 'Vuln', 'primary_url' => 'https://vuln.test']);
 
         $this->app->bind(CertificateFetcher::class, fn () => new class implements CertificateFetcher
         {
@@ -35,10 +35,10 @@ class ScanStoreTest extends TestCase
             }
         });
 
-        $scan = app(ScanStore::class)->execute($store);
+        $scan = app(ScanSite::class)->execute($site);
 
         $this->assertSame('completed', $scan->status);
         $this->assertGreaterThan(0, $scan->findings()->count());
-        $this->assertDatabaseHas('findings', ['store_id' => $store->id, 'check_key' => 'security_headers']);
+        $this->assertDatabaseHas('findings', ['site_id' => $site->id, 'check_key' => 'security_headers']);
     }
 }

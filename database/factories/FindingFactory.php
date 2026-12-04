@@ -6,7 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Finding;
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Severity;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,7 +19,7 @@ class FindingFactory extends Factory
     {
         return [
             'scan_id' => Scan::factory(),
-            'store_id' => Store::factory(),
+            'site_id' => Site::factory(),
             'check_key' => 'check.'.fake()->unique()->word(),
             'severity' => Severity::Info,
             'title' => fake()->sentence(3),

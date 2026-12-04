@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Advisory;
 use App\Models\Finding;
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Models\User;
 use App\Scanner\Severity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,10 +26,10 @@ class DashboardPageTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $store = Store::factory()->create(['name' => 'Acme Store']);
-        $scan = Scan::factory()->create(['store_id' => $store->id, 'summary_counts' => ['high' => 2]]);
-        Finding::factory()->create(['scan_id' => $scan->id, 'store_id' => $store->id, 'severity' => Severity::High, 'check_key' => 'security_headers']);
-        Finding::factory()->create(['scan_id' => $scan->id, 'store_id' => $store->id, 'severity' => Severity::High, 'check_key' => 'security_headers']);
+        $site = Site::factory()->create(['name' => 'Acme Site']);
+        $scan = Scan::factory()->create(['site_id' => $site->id, 'summary_counts' => ['high' => 2]]);
+        Finding::factory()->create(['scan_id' => $scan->id, 'site_id' => $site->id, 'severity' => Severity::High, 'check_key' => 'security_headers']);
+        Finding::factory()->create(['scan_id' => $scan->id, 'site_id' => $site->id, 'severity' => Severity::High, 'check_key' => 'security_headers']);
 
         Advisory::create([
             'source' => 'osv', 'external_id' => 'CVE-2025-4242', 'ecosystem' => 'composer',
@@ -45,7 +45,7 @@ class DashboardPageTest extends TestCase
         $res->assertSeeText('CVE-2025-4242');                                 // bulletin feed
         $res->assertSee('https://nvd.nist.gov/vuln/detail/CVE-2025-4242');    // linked
         $res->assertSeeText('security_headers');                              // top categories
-        $res->assertSeeText('Acme Store');                                    // recent scans
+        $res->assertSeeText('Acme Site');                                    // recent scans
         $res->assertSee(route('admin.scans.show', $scan), false);            // row links to the scan
     }
 

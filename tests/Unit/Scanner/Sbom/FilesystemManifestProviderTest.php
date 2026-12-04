@@ -7,7 +7,7 @@ namespace Tests\Unit\Scanner\Sbom;
 use App\Scanner\Sbom\ComposerLockParser;
 use App\Scanner\Sbom\FilesystemManifestProvider;
 use App\Scanner\Sbom\PackageLockParser;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use App\Scanner\Versions\Ecosystem;
 use PHPUnit\Framework\TestCase;
 
@@ -43,7 +43,7 @@ class FilesystemManifestProviderTest extends TestCase
             'packages' => ['node_modules/lodash' => ['version' => '4.17.20']],
         ]));
 
-        $manifest = $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
+        $manifest = $this->provider()->manifestFor(new SiteTarget(7, 'https://shop.test'));
 
         $this->assertNotNull($manifest);
         $this->assertCount(1, $manifest->packagesFor(Ecosystem::Composer));
@@ -54,7 +54,7 @@ class FilesystemManifestProviderTest extends TestCase
 
     public function test_returns_null_when_no_lockfiles_present(): void
     {
-        $manifest = $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
+        $manifest = $this->provider()->manifestFor(new SiteTarget(7, 'https://shop.test'));
         $this->assertNull($manifest);
     }
 
@@ -64,7 +64,7 @@ class FilesystemManifestProviderTest extends TestCase
             'packages' => [['name' => 'acme/orm', 'version' => '1.2.0']],
         ]));
 
-        $manifest = $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
+        $manifest = $this->provider()->manifestFor(new SiteTarget(7, 'https://shop.test'));
 
         $this->assertNotNull($manifest);
         $this->assertCount(1, $manifest->packagesFor(Ecosystem::Composer));
@@ -83,7 +83,7 @@ class FilesystemManifestProviderTest extends TestCase
 
         try {
             $this->expectException(\RuntimeException::class);
-            $this->provider()->manifestFor(new StoreTarget(7, 'https://shop.test'));
+            $this->provider()->manifestFor(new SiteTarget(7, 'https://shop.test'));
         } finally {
             chmod($path, 0644); // ensure tearDown can unlink it
         }

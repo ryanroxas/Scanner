@@ -28,13 +28,13 @@ class ScanReportMail extends Mailable
 
     private function subjectLine(): string
     {
-        $store = $this->data->store->name;
+        $site = $this->data->site->name;
 
         return match (true) {
-            $this->data->status === 'failed' => "Scan could not complete — {$store}",
-            $this->data->isClean => "All clear ✓ — {$store}",
-            $this->data->worstSeverity !== null => "{$this->data->worstSeverity} findings — {$store}",
-            default => "Scan completed with errors — {$store}",
+            $this->data->status === 'failed' => "Scan could not complete — {$site}",
+            $this->data->isClean => "All clear ✓ — {$site}",
+            $this->data->worstSeverity !== null => "{$this->data->worstSeverity} findings — {$site}",
+            default => "Scan completed with errors — {$site}",
         };
     }
 }

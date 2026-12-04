@@ -17,7 +17,7 @@
                 <span class="font-display flex h-10 w-10 items-center justify-center rounded-lg bg-red-600 text-lg font-bold text-white shadow-[0_0_16px_rgba(220,38,38,0.7)]">Rx</span>
                 <div>
                     <div class="font-display text-sm font-semibold tracking-wide text-white">Rx Scanner</div>
-                    <div class="text-xs text-red-500/70">Store security console</div>
+                    <div class="text-xs text-red-500/70">Site security console</div>
                 </div>
             </div>
 

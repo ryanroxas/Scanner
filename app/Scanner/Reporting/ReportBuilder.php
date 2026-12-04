@@ -23,11 +23,11 @@ class ReportBuilder
 
     public function build(Scan $scan): ReportData
     {
-        $store = $scan->store;
+        $site = $scan->site;
         $findings = $scan->findings()->get();
 
         $previous = Scan::query()
-            ->where('store_id', $scan->store_id)
+            ->where('site_id', $scan->site_id)
             ->whereIn('status', ['completed', 'completed_with_errors'])
             ->where('id', '<', $scan->id)
             ->orderByDesc('id')
@@ -65,7 +65,7 @@ class ReportBuilder
         $advisoryStale = $latestSync === null || Carbon::parse($latestSync)->lt($threshold);
 
         return new ReportData(
-            store: $store,
+            site: $site,
             scan: $scan,
             status: (string) $scan->status,
             summaryCounts: (array) ($scan->summary_counts ?? []),

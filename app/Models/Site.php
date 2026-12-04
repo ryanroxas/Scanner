@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class Store extends Model
+class Site extends Model
 {
     use HasFactory;
 
@@ -17,7 +17,7 @@ class Store extends Model
 
     public function settings(): HasOne
     {
-        return $this->hasOne(StoreScanSetting::class);
+        return $this->hasOne(SiteScanSetting::class);
     }
 
     public function scans(): HasMany

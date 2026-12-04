@@ -11,8 +11,8 @@
         $openTotal = array_sum($severity);
 
         $tiles = [
-            ['label' => 'Stores monitored', 'value' => $stats['stores'], 'tone' => 'text-zinc-100', 'sub' => 'under continuous scan'],
-            ['label' => 'Open findings', 'value' => $stats['open_findings'], 'tone' => 'text-zinc-100', 'sub' => 'latest scan per store'],
+            ['label' => 'Sites monitored', 'value' => $stats['sites'], 'tone' => 'text-zinc-100', 'sub' => 'under continuous scan'],
+            ['label' => 'Open findings', 'value' => $stats['open_findings'], 'tone' => 'text-zinc-100', 'sub' => 'latest scan per site'],
             ['label' => 'Critical', 'value' => $stats['critical'], 'tone' => 'text-red-400', 'sub' => 'needs immediate action'],
             ['label' => 'High', 'value' => $stats['high'], 'tone' => 'text-orange-400', 'sub' => 'prioritise this week'],
             ['label' => 'Advisory bulletins', 'value' => $stats['advisories'], 'tone' => 'text-zinc-100',
@@ -186,7 +186,7 @@
                 <a href="{{ route('admin.scans.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">View all →</a>
             </div>
             @if ($recent_scans->isEmpty())
-                <div class="px-5 py-10 text-center text-sm text-zinc-500">No scans yet. Add a store to get started.</div>
+                <div class="px-5 py-10 text-center text-sm text-zinc-500">No scans yet. Add a site to get started.</div>
             @else
                 <ul class="divide-y divide-zinc-800">
                     @foreach ($recent_scans as $scan)
@@ -196,7 +196,7 @@
                                class="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-zinc-800/50">
                                 <div class="min-w-0">
                                     <span class="font-mono text-sm font-medium text-red-400">{{ $scan->public_id }}</span>
-                                    <span class="ml-2 text-sm text-zinc-300">{{ $scan->store?->name ?? '—' }}</span>
+                                    <span class="ml-2 text-sm text-zinc-300">{{ $scan->site?->name ?? '—' }}</span>
                                     <div class="text-xs text-zinc-600">{{ $scan->status }} · {{ $scan->started_at?->diffForHumans() ?? '—' }}</div>
                                 </div>
                                 <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">

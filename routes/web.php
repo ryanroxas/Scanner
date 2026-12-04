@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ScanController;
-use App\Http\Controllers\Admin\StoreController;
+use App\Http\Controllers\Admin\SiteController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,9 +24,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('admin.scans.show');
     Route::delete('/scans/{scan}', [ScanController::class, 'destroy'])->name('admin.scans.destroy');
 
-    Route::get('/stores', [StoreController::class, 'index'])->name('admin.stores.index');
-    Route::get('/stores/create', [StoreController::class, 'create'])->name('admin.stores.create');
-    Route::post('/stores', [StoreController::class, 'store'])->name('admin.stores.store');
-    Route::post('/stores/{store}/scan', [StoreController::class, 'scan'])->name('admin.stores.scan');
-    Route::delete('/stores/{store}', [StoreController::class, 'destroy'])->name('admin.stores.destroy');
+    Route::get('/sites', [SiteController::class, 'index'])->name('admin.sites.index');
+    Route::get('/sites/create', [SiteController::class, 'create'])->name('admin.sites.create');
+    Route::post('/sites', [SiteController::class, 'store'])->name('admin.sites.store');
+    Route::post('/sites/{site}/scan', [SiteController::class, 'scan'])->name('admin.sites.scan');
+    Route::delete('/sites/{site}', [SiteController::class, 'destroy'])->name('admin.sites.destroy');
 });

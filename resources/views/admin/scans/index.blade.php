@@ -9,13 +9,13 @@
     <div class="overflow-hidden rounded-xl border border-red-900/30 bg-zinc-900 shadow-sm shadow-black/40">
         <div class="flex items-center justify-between border-b border-zinc-800 px-5 py-3">
             <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">All scans</h2>
-            <a href="{{ route('admin.stores.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">Manage stores →</a>
+            <a href="{{ route('admin.sites.index') }}" class="text-sm font-medium text-red-400 hover:text-red-300">Manage sites →</a>
         </div>
         <table class="w-full text-sm">
             <thead>
                 <tr class="border-b border-zinc-800 text-left text-xs uppercase tracking-wide text-zinc-500">
                     <th class="px-5 py-2.5 font-medium">Scan</th>
-                    <th class="px-5 py-2.5 font-medium">Store</th>
+                    <th class="px-5 py-2.5 font-medium">Site</th>
                     <th class="px-5 py-2.5 font-medium">Status</th>
                     <th class="px-5 py-2.5 font-medium">Trigger</th>
                     <th class="px-5 py-2.5 font-medium">Started</th>
@@ -29,7 +29,7 @@
                         <td class="px-5 py-3">
                             <a href="{{ route('admin.scans.show', $scan) }}" class="font-mono font-medium text-red-400 hover:text-red-300">{{ $scan->public_id }}</a>
                         </td>
-                        <td class="px-5 py-3 text-zinc-300">{{ $scan->store?->name }}</td>
+                        <td class="px-5 py-3 text-zinc-300">{{ $scan->site?->name }}</td>
                         <td class="px-5 py-3">
                             @php $ok = $scan->status === 'completed'; $err = $scan->status === 'error'; @endphp
                             <span class="inline-flex items-center gap-1.5 text-xs font-medium
@@ -67,7 +67,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-5 py-10 text-center text-zinc-500">No scans yet. Add a store to get started.</td></tr>
+                    <tr><td colspan="7" class="px-5 py-10 text-center text-zinc-500">No scans yet. Add a site to get started.</td></tr>
                 @endforelse
             </tbody>
         </table>

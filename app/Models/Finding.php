@@ -14,7 +14,7 @@ class Finding extends Model
     use HasFactory;
 
     protected $fillable = [
-        'scan_id', 'store_id', 'check_key', 'severity', 'title',
+        'scan_id', 'site_id', 'check_key', 'severity', 'title',
         'detail', 'advisory_id', 'fingerprint', 'first_seen_at', 'resolved_at',
     ];
 
@@ -30,9 +30,9 @@ class Finding extends Model
         return $this->belongsTo(Scan::class);
     }
 
-    public function store(): BelongsTo
+    public function site(): BelongsTo
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(Site::class);
     }
 
     public function advisory(): BelongsTo

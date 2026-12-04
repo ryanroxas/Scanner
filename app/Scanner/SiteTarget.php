@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Scanner;
 
-final readonly class StoreTarget
+final readonly class SiteTarget
 {
     public function __construct(
-        public int $storeId,
+        public int $siteId,
         public string $url,
     ) {}
 }

@@ -5,7 +5,7 @@
     <div class="mb-5 rounded-xl border border-red-900/30 bg-zinc-900 p-5 shadow-sm shadow-black/40">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h2 class="font-display text-lg font-semibold tracking-wide text-zinc-100">{{ $scan->store?->name ?? 'Unknown store' }}</h2>
+                <h2 class="font-display text-lg font-semibold tracking-wide text-zinc-100">{{ $scan->site?->name ?? 'Unknown site' }}</h2>
                 <p class="mt-1 text-sm text-zinc-500">
                     <span class="capitalize">{{ $scan->status }}</span>
                     · {{ $scan->trigger }}
@@ -72,7 +72,7 @@
             </div>
         @empty
             <div class="rounded-xl border border-dashed border-zinc-700 bg-zinc-900 p-10 text-center">
-                <p class="text-sm font-medium text-zinc-300">No findings for {{ $scan->store?->name ?? 'this store' }}</p>
+                <p class="text-sm font-medium text-zinc-300">No findings for {{ $scan->site?->name ?? 'this site' }}</p>
                 <p class="mt-1 text-sm text-zinc-500">
                     {{ $severity ? 'No findings at this severity. Clear the filter to see all.' : 'This scan reported a clean result.' }}
                 </p>

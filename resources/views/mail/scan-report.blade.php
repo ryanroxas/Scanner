@@ -1,11 +1,11 @@
 @php use App\Scanner\Reporting\Remediation; @endphp
 <x-mail::message>
-# Security scan report — {{ $data->store->name }}
+# Security scan report — {{ $data->site->name }}
 
-Scanned **{{ $data->store->primary_url }}** on {{ optional($data->scan->finished_at)->toDayDateTimeString() ?? 'today' }}.
+Scanned **{{ $data->site->primary_url }}** on {{ optional($data->scan->finished_at)->toDayDateTimeString() ?? 'today' }}.
 
 @if ($data->status === 'failed')
-The scan could not complete. Please verify the store is reachable; we'll try again on the next cycle.
+The scan could not complete. Please verify the site is reachable; we'll try again on the next cycle.
 @elseif ($data->isClean)
 ## All clear ✓
 
@@ -45,6 +45,6 @@ No issues were detected by the passive checks in this scan.
 @endforeach
 
 <x-mail::subcopy>
-You are receiving this because you are listed as a recipient for security scans of {{ $data->store->name }}.
+You are receiving this because you are listed as a recipient for security scans of {{ $data->site->name }}.
 </x-mail::subcopy>
 </x-mail::message>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scanner\Sbom;
 
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use RuntimeException;
 
 /**
@@ -20,9 +20,9 @@ class FilesystemManifestProvider implements ManifestProvider
         private string $basePath,
     ) {}
 
-    public function manifestFor(StoreTarget $target): ?Manifest
+    public function manifestFor(SiteTarget $target): ?Manifest
     {
-        $dir = rtrim($this->basePath, '/')."/{$target->storeId}";
+        $dir = rtrim($this->basePath, '/')."/{$target->siteId}";
 
         $packages = [];
         $found = false;
@@ -33,7 +33,7 @@ class FilesystemManifestProvider implements ManifestProvider
             // Suppress the built-in warning; the false return is handled loudly below.
             $contents = @file_get_contents($composerLock);
             if ($contents === false) {
-                throw new RuntimeException("Unable to read composer.lock for store {$target->storeId}");
+                throw new RuntimeException("Unable to read composer.lock for store {$target->siteId}");
             }
             $packages = array_merge($packages, $this->composer->parse($contents));
         }
@@ -44,7 +44,7 @@ class FilesystemManifestProvider implements ManifestProvider
             // Suppress the built-in warning; the false return is handled loudly below.
             $contents = @file_get_contents($packageLock);
             if ($contents === false) {
-                throw new RuntimeException("Unable to read package-lock.json for store {$target->storeId}");
+                throw new RuntimeException("Unable to read package-lock.json for store {$target->siteId}");
             }
             $packages = array_merge($packages, $this->npm->parse($contents));
         }

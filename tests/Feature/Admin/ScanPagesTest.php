@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Finding;
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Models\User;
 use App\Scanner\Severity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,13 +29,13 @@ class ScanPagesTest extends TestCase
 
     public function test_index_lists_scans_newest_first_with_severity_counts(): void
     {
-        $alpha = Store::factory()->create(['name' => 'Alpha Store']);
-        $bravo = Store::factory()->create(['name' => 'Bravo Store']);
+        $alpha = Site::factory()->create(['name' => 'Alpha Site']);
+        $bravo = Site::factory()->create(['name' => 'Bravo Site']);
 
-        $oldest = Scan::factory()->create(['store_id' => $alpha->id, 'created_at' => now()->subDays(2)]);
-        Scan::factory()->create(['store_id' => $bravo->id, 'created_at' => now()->subDay()]);
+        $oldest = Scan::factory()->create(['site_id' => $alpha->id, 'created_at' => now()->subDays(2)]);
+        Scan::factory()->create(['site_id' => $bravo->id, 'created_at' => now()->subDay()]);
         $newest = Scan::factory()->create([
-            'store_id' => $bravo->id,
+            'site_id' => $bravo->id,
             'created_at' => now(),
             'summary_counts' => ['critical' => 7, 'high' => 2],
         ]);
@@ -43,8 +43,8 @@ class ScanPagesTest extends TestCase
         $response = $this->get('/scans');
 
         $response->assertOk();
-        $response->assertSeeText('Alpha Store');
-        $response->assertSeeText('Bravo Store');
+        $response->assertSeeText('Alpha Site');
+        $response->assertSeeText('Bravo Site');
         $response->assertSeeText('7');                       // critical count rendered
         $response->assertSeeInOrder([$newest->public_id, $oldest->public_id]); // newest first
     }
@@ -72,8 +72,8 @@ class ScanPagesTest extends TestCase
 
     public function test_show_renders_cve_reference_link_for_a_finding_with_an_advisory(): void
     {
-        $store = Store::factory()->create();
-        $scan = Scan::factory()->create(['store_id' => $store->id]);
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
         $advisory = \App\Models\Advisory::create([
             'source' => 'osv',
             'external_id' => 'CVE-2025-0001',
@@ -83,7 +83,7 @@ class ScanPagesTest extends TestCase
         ]);
         Finding::factory()->create([
             'scan_id' => $scan->id,
-            'store_id' => $store->id,
+            'site_id' => $site->id,
             'title' => 'Vulnerable dependency',
             'severity' => Severity::High,
             'check_key' => 'composer_audit',
@@ -98,11 +98,11 @@ class ScanPagesTest extends TestCase
 
     public function test_show_renders_standard_reference_for_a_config_finding(): void
     {
-        $store = Store::factory()->create();
-        $scan = Scan::factory()->create(['store_id' => $store->id]);
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
         Finding::factory()->create([
             'scan_id' => $scan->id,
-            'store_id' => $store->id,
+            'site_id' => $site->id,
             'title' => 'Missing Content-Security-Policy header',
             'severity' => Severity::High,
             'check_key' => 'security_headers',
@@ -115,22 +115,22 @@ class ScanPagesTest extends TestCase
 
     public function test_show_renders_empty_state_for_scan_without_findings(): void
     {
-        $store = Store::factory()->create(['name' => 'Empty Store']);
+        $site = Site::factory()->create(['name' => 'Empty Site']);
         $scan = Scan::factory()->create([
-            'store_id' => $store->id,
+            'site_id' => $site->id,
             'status' => 'error',
             'summary_counts' => null,
         ]);
 
         $this->get("/scans/{$scan->public_id}")
             ->assertOk()
-            ->assertSeeText('Empty Store');
+            ->assertSeeText('Empty Site');
     }
 
     private function scanWithFindings(): Scan
     {
-        $store = Store::factory()->create();
-        $scan = Scan::factory()->create(['store_id' => $store->id]);
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
 
         foreach ([
             ['title' => 'LowFinding', 'severity' => Severity::Low],
@@ -139,7 +139,7 @@ class ScanPagesTest extends TestCase
         ] as $f) {
             Finding::factory()->create([
                 'scan_id' => $scan->id,
-                'store_id' => $store->id,
+                'site_id' => $site->id,
                 'title' => $f['title'],
                 'severity' => $f['severity'],
             ]);

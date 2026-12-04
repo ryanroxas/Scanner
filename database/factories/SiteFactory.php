@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Store;
+use App\Models\Site;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @extends Factory<Store> */
-class StoreFactory extends Factory
+/** @extends Factory<Site> */
+class SiteFactory extends Factory
 {
-    protected $model = Store::class;
+    protected $model = Site::class;
 
     public function definition(): array
     {

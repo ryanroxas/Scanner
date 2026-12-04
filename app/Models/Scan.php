@@ -16,7 +16,7 @@ class Scan extends Model
     /** Unambiguous alphabet (no 0/O/1/I/L) for human-readable scan codes. */
     private const PUBLIC_ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-    protected $fillable = ['store_id', 'trigger', 'status', 'started_at', 'finished_at', 'summary_counts', 'error', 'reported_at'];
+    protected $fillable = ['site_id', 'trigger', 'status', 'started_at', 'finished_at', 'summary_counts', 'error', 'reported_at'];
 
     protected $casts = [
         'started_at' => 'datetime',
@@ -53,9 +53,9 @@ class Scan extends Model
         return 'public_id';
     }
 
-    public function store(): BelongsTo
+    public function site(): BelongsTo
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(Site::class);
     }
 
     public function findings(): HasMany

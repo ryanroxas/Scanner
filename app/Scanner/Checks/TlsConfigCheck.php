@@ -7,7 +7,7 @@ namespace App\Scanner\Checks;
 use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use App\Scanner\Tls\CertificateFetcher;
 use DateTimeImmutable;
 use RuntimeException;
@@ -29,14 +29,14 @@ class TlsConfigCheck implements Check
      * zero TLS findings. The registered scheme says nothing about what the store serves:
      * most sites are registered as http:// and redirect to https://.
      */
-    public function appliesTo(StoreTarget $target): bool
+    public function appliesTo(SiteTarget $target): bool
     {
         $scheme = strtolower((string) parse_url($target->url, PHP_URL_SCHEME));
 
         return in_array($scheme, ['http', 'https'], true);
     }
 
-    public function run(StoreTarget $target): array
+    public function run(SiteTarget $target): array
     {
         $host = (string) parse_url($target->url, PHP_URL_HOST);
 

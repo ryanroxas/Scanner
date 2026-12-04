@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner;
 
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Contracts\Check;
 use App\Scanner\Reporting\Remediation;
 use App\Scanner\Reporting\ReportBuilder;
 use App\Scanner\Reporting\ScanReportMail;
 use App\Scanner\ScanRunner;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Tests\TestCase;
@@ -35,12 +35,12 @@ class UnreachableHostReportingTest extends TestCase
                 return $this->key;
             }
 
-            public function appliesTo(StoreTarget $target): bool
+            public function appliesTo(SiteTarget $target): bool
             {
                 return true;
             }
 
-            public function run(StoreTarget $target): array
+            public function run(SiteTarget $target): array
             {
                 throw new ConnectionException('cURL error 35: OpenSSL SSL routines::tlsv1 alert internal error');
             }
@@ -49,11 +49,11 @@ class UnreachableHostReportingTest extends TestCase
 
     public function test_unreachable_host_is_reported_as_such_not_as_a_generic_failure(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $scan = $site->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
         (new ScanRunner([$this->unreachableCheck('cookie_flags')]))
-            ->run(new StoreTarget($store->id, $store->primary_url), $scan);
+            ->run(new SiteTarget($site->id, $site->primary_url), $scan);
 
         $finding = $scan->findings()->firstWhere('check_key', 'cookie_flags');
 
@@ -71,11 +71,11 @@ class UnreachableHostReportingTest extends TestCase
 
     public function test_error_findings_do_not_get_the_checks_fix_it_advice(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $scan = $site->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
         (new ScanRunner([$this->unreachableCheck('cookie_flags')]))
-            ->run(new StoreTarget($store->id, $store->primary_url), $scan);
+            ->run(new SiteTarget($site->id, $site->primary_url), $scan);
 
         $finding = $scan->findings()->firstWhere('check_key', 'cookie_flags');
 
@@ -86,10 +86,10 @@ class UnreachableHostReportingTest extends TestCase
 
     public function test_real_findings_still_get_their_specific_remediation(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'completed']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $scan = $site->scans()->create(['trigger' => 'on_demand', 'status' => 'completed']);
         $finding = $scan->findings()->create([
-            'store_id' => $store->id,
+            'site_id' => $site->id,
             'check_key' => 'cookie_flags',
             'severity' => 'medium',
             'title' => 'Session cookie missing Secure flag',
@@ -103,11 +103,11 @@ class UnreachableHostReportingTest extends TestCase
 
     public function test_the_email_shows_honest_remediation_for_an_unreachable_host(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test', 'owner_email' => 'o@shop.test']);
-        $scan = $store->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test', 'owner_email' => 'o@shop.test']);
+        $scan = $site->scans()->create(['trigger' => 'on_demand', 'status' => 'queued']);
 
         (new ScanRunner([$this->unreachableCheck('cookie_flags')]))
-            ->run(new StoreTarget($store->id, $store->primary_url), $scan);
+            ->run(new SiteTarget($site->id, $site->primary_url), $scan);
 
         $rendered = (new ScanReportMail((new ReportBuilder)->build($scan->fresh())))->render();
 

@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Store;
-use App\Scanner\Scheduling\ScanStoreJob;
+use App\Models\Site;
+use App\Scanner\Scheduling\ScanSiteJob;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class StoreController
+class SiteController
 {
     public function index(): View
     {
-        return view('admin.stores.index', [
-            'stores' => Store::with('settings')->withCount('scans')->latest()->get(),
+        return view('admin.sites.index', [
+            'sites' => Site::with('settings')->withCount('scans')->latest()->get(),
         ]);
     }
 
     public function create(): View
     {
-        return view('admin.stores.create');
+        return view('admin.sites.create');
     }
 
     public function store(Request $request): RedirectResponse
@@ -32,34 +32,34 @@ class StoreController
             'frequency' => ['nullable', 'in:daily,weekly,monthly'],
         ]);
 
-        $store = Store::create([
+        $site = Site::create([
             'name' => $data['name'],
             'primary_url' => $data['primary_url'],
         ]);
 
-        $store->settings()->create([
+        $site->settings()->create([
             'enabled' => true,
             'frequency' => $data['frequency'] ?? 'weekly',
             'next_due_at' => now(),
         ]);
 
-        return redirect()->route('admin.stores.index')->with('status', "Added {$store->name}.");
+        return redirect()->route('admin.sites.index')->with('status', "Added {$site->name}.");
     }
 
-    public function scan(Store $store): RedirectResponse
+    public function scan(Site $site): RedirectResponse
     {
-        ScanStoreJob::dispatch($store, 'on_demand');
+        ScanSiteJob::dispatch($site, 'on_demand');
 
-        return redirect()->route('admin.scans.index')->with('status', "Queued a scan for {$store->name}.");
+        return redirect()->route('admin.scans.index')->with('status', "Queued a scan for {$site->name}.");
     }
 
-    public function destroy(Store $store): RedirectResponse
+    public function destroy(Site $site): RedirectResponse
     {
-        $name = $store->name;
-        $store->delete(); // scans, findings and settings cascade at the DB level
+        $name = $site->name;
+        $site->delete(); // scans, findings and settings cascade at the DB level
 
         return redirect()
-            ->route('admin.stores.index')
+            ->route('admin.sites.index')
             ->with('status', "Deleted {$name} and all of its scans.");
     }
 }

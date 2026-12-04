@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scanner\Scheduling;
 
-use App\Models\StoreScanSetting;
+use App\Models\SiteScanSetting;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -22,15 +22,15 @@ class DispatchDueScansJob implements ShouldBeUnique, ShouldQueue
     {
         $window = max(0, (int) config('scanner.jitter_window_seconds'));
 
-        StoreScanSetting::query()
+        SiteScanSetting::query()
             ->where('enabled', true)
             ->whereNotNull('next_due_at')
             ->where('next_due_at', '<=', Carbon::now())
-            ->with('store')
+            ->with('site')
             ->chunkById(500, function ($settings) use ($window) {
                 foreach ($settings as $setting) {
-                    $store = $setting->store;
-                    if ($store === null) {
+                    $site = $setting->site;
+                    if ($site === null) {
                         continue;
                     }
 
@@ -38,7 +38,7 @@ class DispatchDueScansJob implements ShouldBeUnique, ShouldQueue
                         'next_due_at' => Frequency::fromString($setting->frequency)->next(Carbon::now()),
                     ]);
 
-                    ScanStoreJob::dispatch($store, 'scheduled')
+                    ScanSiteJob::dispatch($site, 'scheduled')
                         ->delay(Carbon::now()->addSeconds(random_int(0, $window)));
                 }
             });

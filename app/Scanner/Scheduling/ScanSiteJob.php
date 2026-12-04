@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Scanner\Scheduling;
 
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Reporting\ScanCompleted;
-use App\Scanner\ScanStore;
+use App\Scanner\ScanSite;
 use App\Scanner\Severity;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Throwable;
 
-class ScanStoreJob implements ShouldQueue
+class ScanSiteJob implements ShouldQueue
 {
     use Queueable;
 
@@ -22,7 +22,7 @@ class ScanStoreJob implements ShouldQueue
     public int $backoff = 60;
 
     public function __construct(
-        public Store $store,
+        public Site $site,
         public string $trigger = 'scheduled',
     ) {
         $this->onQueue('scans');
@@ -34,22 +34,22 @@ class ScanStoreJob implements ShouldQueue
     public function middleware(): array
     {
         return [
-            (new WithoutOverlapping((string) $this->store->id))
+            (new WithoutOverlapping((string) $this->site->id))
                 ->expireAfter((int) config('scanner.scan_lock_seconds', 600))
                 ->releaseAfter($this->backoff),
         ];
     }
 
-    public function handle(ScanStore $scanStore): void
+    public function handle(ScanSite $scanSite): void
     {
-        $scanStore->execute($this->store, $this->trigger);
+        $scanSite->execute($this->site, $this->trigger);
     }
 
     public function failed(?Throwable $e): void
     {
         $reason = $e?->getMessage() ?? 'unknown error';
 
-        $scan = $this->store->scans()->create([
+        $scan = $this->site->scans()->create([
             'trigger' => $this->trigger,
             'status' => 'failed',
             'error' => $reason,
@@ -57,12 +57,12 @@ class ScanStoreJob implements ShouldQueue
         ]);
 
         $scan->findings()->create([
-            'store_id' => $this->store->id,
+            'site_id' => $this->site->id,
             'check_key' => 'scan',
             'severity' => Severity::Error,
             'title' => "Scan failed — {$reason}",
             'detail' => ['reason' => $reason],
-            'fingerprint' => sha1("scan|{$this->store->primary_url}|failed"),
+            'fingerprint' => sha1("scan|{$this->site->primary_url}|failed"),
             'first_seen_at' => now(),
         ]);
 

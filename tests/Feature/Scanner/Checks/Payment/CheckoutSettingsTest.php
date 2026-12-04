@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanner\Checks\Payment;
 
-use App\Models\Store;
-use App\Models\StoreScanSetting;
+use App\Models\Site;
+use App\Models\SiteScanSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,10 +15,10 @@ class CheckoutSettingsTest extends TestCase
 
     public function test_checkout_path_is_fillable_and_persists(): void
     {
-        $store = Store::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
-        $store->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'checkout_path' => '/pay']);
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'checkout_path' => '/pay']);
 
-        $this->assertSame('/pay', StoreScanSetting::first()->checkout_path);
+        $this->assertSame('/pay', SiteScanSetting::first()->checkout_path);
     }
 
     public function test_config_defaults(): void

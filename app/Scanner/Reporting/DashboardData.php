@@ -7,7 +7,7 @@ namespace App\Scanner\Reporting;
 use App\Models\Advisory;
 use App\Models\Finding;
 use App\Models\Scan;
-use App\Models\Store;
+use App\Models\Site;
 use App\Scanner\Severity;
 use Illuminate\Support\Collection;
 
@@ -28,7 +28,7 @@ class DashboardData
     {
         $latestScanIds = Scan::query()
             ->selectRaw('MAX(id) as id')
-            ->groupBy('store_id')
+            ->groupBy('site_id')
             ->pluck('id');
 
         $open = Finding::query()
@@ -74,7 +74,7 @@ class DashboardData
 
         return [
             'stats' => [
-                'stores' => Store::count(),
+                'sites' => Site::count(),
                 'open_findings' => $open->count(),
                 'critical' => $severity['critical'],
                 'high' => $severity['high'],
@@ -93,7 +93,7 @@ class DashboardData
                 ->orderByDesc('id')
                 ->limit(self::RECENT)
                 ->get(),
-            'recent_scans' => Scan::with('store')->latest()->limit(self::RECENT)->get(),
+            'recent_scans' => Scan::with('site')->latest()->limit(self::RECENT)->get(),
         ];
     }
 }

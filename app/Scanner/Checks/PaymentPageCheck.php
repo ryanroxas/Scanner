@@ -11,7 +11,7 @@ use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
 use App\Scanner\Prober;
 use App\Scanner\Severity;
-use App\Scanner\StoreTarget;
+use App\Scanner\SiteTarget;
 use Illuminate\Http\Client\ConnectionException;
 
 class PaymentPageCheck implements Check
@@ -56,12 +56,12 @@ class PaymentPageCheck implements Check
         return 'payment_page';
     }
 
-    public function appliesTo(StoreTarget $target): bool
+    public function appliesTo(SiteTarget $target): bool
     {
         return $this->resolver->resolve($target) !== null;
     }
 
-    public function run(StoreTarget $target): array
+    public function run(SiteTarget $target): array
     {
         $url = $this->resolver->resolve($target);
         if ($url === null) {
@@ -135,7 +135,7 @@ class PaymentPageCheck implements Check
         }
 
         $previous = Scan::query()
-            ->where('store_id', $target->storeId)
+            ->where('site_id', $target->siteId)
             ->whereIn('status', self::BASELINE_STATUSES)
             ->whereHas('findings', fn ($q) => $q->whereIn('check_key', self::INVENTORY_EVIDENCE_KEYS))
             ->orderByDesc('id')

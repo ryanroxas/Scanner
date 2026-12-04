@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Store;
+use App\Models\Site;
 use App\Models\User;
-use App\Scanner\Scheduling\ScanStoreJob;
+use App\Scanner\Scheduling\ScanSiteJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
-class StorePagesTest extends TestCase
+class SitePagesTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -23,20 +23,20 @@ class StorePagesTest extends TestCase
 
     public function test_index_lists_stores_with_settings(): void
     {
-        $store = Store::factory()->create(['name' => 'Listed Store']);
-        $store->settings()->create(['enabled' => true, 'frequency' => 'monthly', 'next_due_at' => now()]);
+        $site = Site::factory()->create(['name' => 'Listed Site']);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'monthly', 'next_due_at' => now()]);
 
-        $this->get('/stores')
+        $this->get('/sites')
             ->assertOk()
-            ->assertSeeText('Listed Store')
+            ->assertSeeText('Listed Site')
             ->assertSeeText('monthly');
     }
 
     public function test_store_name_is_not_injected_into_the_delete_confirm_handler(): void
     {
-        Store::factory()->create(['name' => "');alert(document.cookie);//"]);
+        Site::factory()->create(['name' => "');alert(document.cookie);//"]);
 
-        $this->get('/stores')
+        $this->get('/sites')
             ->assertOk()
             // The raw breakout sequence must never reach the inline handler verbatim.
             ->assertDontSee("confirm('Delete ');alert(document.cookie);//", false);
@@ -44,47 +44,47 @@ class StorePagesTest extends TestCase
 
     public function test_create_form_renders(): void
     {
-        $this->get('/stores/create')
+        $this->get('/sites/create')
             ->assertOk()
-            ->assertSeeText('Add store');
+            ->assertSeeText('Add site');
     }
 
     public function test_store_creates_store_and_settings(): void
     {
-        $response = $this->post('/stores', [
+        $response = $this->post('/sites', [
             'name' => 'Acme Shop',
             'primary_url' => 'https://acme.example',
             'frequency' => 'weekly',
         ]);
 
-        $response->assertRedirect('/stores');
+        $response->assertRedirect('/sites');
 
-        $store = Store::firstWhere('name', 'Acme Shop');
-        $this->assertNotNull($store);
-        $this->assertSame('https://acme.example', $store->primary_url);
-        $this->assertNotNull($store->settings);
-        $this->assertTrue($store->settings->enabled);
-        $this->assertSame('weekly', $store->settings->frequency);
-        $this->assertNotNull($store->settings->next_due_at);
+        $site = Site::firstWhere('name', 'Acme Shop');
+        $this->assertNotNull($site);
+        $this->assertSame('https://acme.example', $site->primary_url);
+        $this->assertNotNull($site->settings);
+        $this->assertTrue($site->settings->enabled);
+        $this->assertSame('weekly', $site->settings->frequency);
+        $this->assertNotNull($site->settings->next_due_at);
     }
 
     public function test_store_validation_rejects_missing_fields(): void
     {
-        $this->post('/stores', [])
+        $this->post('/sites', [])
             ->assertSessionHasErrors(['name', 'primary_url']);
     }
 
     public function test_run_scan_dispatches_job_on_scans_queue(): void
     {
         Queue::fake();
-        $store = Store::factory()->create();
+        $site = Site::factory()->create();
 
-        $this->post("/stores/{$store->id}/scan")
+        $this->post("/sites/{$site->id}/scan")
             ->assertRedirect('/scans');
 
         Queue::assertPushed(
-            ScanStoreJob::class,
-            fn (ScanStoreJob $job) => $job->store->is($store)
+            ScanSiteJob::class,
+            fn (ScanSiteJob $job) => $job->site->is($site)
                 && $job->trigger === 'on_demand'
                 && $job->queue === 'scans',
         );
