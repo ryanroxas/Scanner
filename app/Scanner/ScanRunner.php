@@ -28,6 +28,8 @@ class ScanRunner
     {
         $scan->update(['status' => 'running', 'started_at' => now()]);
 
+        $profile = $scan->site?->settings;
+
         $hadError = false;
         $counts = [];
 
@@ -35,6 +37,12 @@ class ScanRunner
             $key = $check->key();
 
             try {
+                // Honour the site's scan profile: a configured profile runs only
+                // the checks it lists; no profile runs everything applicable.
+                if ($profile !== null && ! $profile->runsCheck($key)) {
+                    continue;
+                }
+
                 if (! $check->appliesTo($target)) {
                     continue;
                 }

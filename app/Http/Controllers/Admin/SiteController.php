@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Site;
+use App\Scanner\Checks\CheckCatalog;
 use App\Scanner\Scheduling\ScanSiteJob;
 use App\Scanner\Verification\SiteVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SiteController
@@ -46,6 +48,46 @@ class SiteController
 
         return redirect()->route('admin.sites.index')
             ->with('status', "Added {$site->name}. Add the DNS TXT record below, then verify to enable scanning.");
+    }
+
+    public function edit(Site $site): View
+    {
+        $site->loadMissing('settings');
+
+        return view('admin.sites.edit', [
+            'site' => $site,
+            'groups' => CheckCatalog::grouped(),
+            // null profile = every check enabled; otherwise only the listed keys.
+            'enabled' => $site->settings?->enabled_checks,
+        ]);
+    }
+
+    public function update(Request $request, Site $site): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'primary_url' => ['required', 'url', 'max:255'],
+            'frequency' => ['required', 'in:daily,weekly,monthly'],
+            'enabled' => ['nullable', 'boolean'],
+            'checks' => ['nullable', 'array'],
+            'checks.*' => [Rule::in(CheckCatalog::keys())],
+        ]);
+
+        $site->update([
+            'name' => $data['name'],
+            'primary_url' => $data['primary_url'],
+        ]);
+
+        $checks = $data['checks'] ?? [];
+
+        $site->settings()->updateOrCreate([], [
+            'frequency' => $data['frequency'],
+            'enabled' => (bool) ($data['enabled'] ?? false),
+            // Empty selection means "run everything" rather than a dead scan.
+            'enabled_checks' => $checks === [] ? null : array_values($checks),
+        ]);
+
+        return redirect()->route('admin.sites.index')->with('status', "Saved changes to {$site->name}.");
     }
 
     public function scan(Site $site): RedirectResponse

@@ -50,6 +50,7 @@
                         <td class="px-5 py-3 text-zinc-300">{{ $site->scans_count }}</td>
                         <td class="px-5 py-3">
                             <div class="flex items-center justify-end gap-2">
+                                <a href="{{ route('admin.sites.edit', $site) }}" class="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white">Edit</a>
                                 @if ($site->isVerified())
                                     <form method="POST" action="{{ route('admin.sites.scan', $site) }}">
                                         @csrf

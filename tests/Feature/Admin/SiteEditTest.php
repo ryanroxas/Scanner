@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Models\Site;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SiteEditTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
+    public function test_edit_page_renders_with_the_scan_profile(): void
+    {
+        $site = Site::factory()->create(['name' => 'Editable']);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->get("/sites/{$site->id}/edit")
+            ->assertOk()
+            ->assertSeeText('Scan profile')
+            ->assertSeeText('Security response headers')
+            ->assertSeeText('Open redirect probe');
+    }
+
+    public function test_update_persists_name_url_schedule_and_profile(): void
+    {
+        $site = Site::factory()->create(['name' => 'Old', 'primary_url' => 'https://old.example']);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => 'New Name',
+            'primary_url' => 'https://new.example',
+            'frequency' => 'daily',
+            'enabled' => '1',
+            'checks' => ['security_headers', 'tls_config'],
+        ])->assertRedirect('/sites');
+
+        $site->refresh();
+        $this->assertSame('New Name', $site->name);
+        $this->assertSame('https://new.example', $site->primary_url);
+        $this->assertSame('daily', $site->settings->frequency);
+        $this->assertTrue($site->settings->enabled);
+        $this->assertEqualsCanonicalizing(['security_headers', 'tls_config'], $site->settings->enabled_checks);
+    }
+
+    public function test_update_rejects_unknown_check_keys(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => 'X',
+            'primary_url' => 'https://x.example',
+            'frequency' => 'weekly',
+            'checks' => ['not_a_real_check'],
+        ])->assertSessionHasErrors('checks.0');
+    }
+
+    public function test_unchecking_everything_falls_back_to_all_checks(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'enabled_checks' => ['tls_config']]);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => 'X',
+            'primary_url' => 'https://x.example',
+            'frequency' => 'weekly',
+        ])->assertRedirect('/sites');
+
+        $this->assertNull($site->settings->refresh()->enabled_checks);
+    }
+}
