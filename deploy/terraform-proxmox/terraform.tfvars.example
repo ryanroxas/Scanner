@@ -5,6 +5,12 @@
 # Do NOT put proxmox_endpoint / proxmox_api_token here — they come from keys.txt
 # via TF_VAR_proxmox_endpoint / TF_VAR_proxmox_api_token (kept out of the repo).
 
+# proxmox_insecure defaults to true because a homelab Proxmox node serves a
+# self-signed API cert; on a trusted LAN this is the pragmatic default. To harden,
+# trust the node's CA (/etc/pve/pve-root-ca.pem via SSL_CERT_FILE) or install a
+# real cert, then set proxmox_insecure = false here.
+# proxmox_insecure    = true
+
 # proxmox_node        = "Px"
 # vm_datastore        = "lvm"
 # image_datastore     = "local"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
 # deploy-scanner.sh — one-command lifecycle for the dockerized JROX Scanner on a
-# disposable AWS EC2 instance. Terraform owns the infrastructure; cloud-init +
-# provision.sh install Docker and bring up the compose stack (Caddy edge on 443
-# → FrankenPHP app + queue worker + scheduler, SQLite on a volume).
+# disposable AWS EC2 instance OR a local Proxmox VM (set TARGET). Terraform owns
+# the infrastructure; cloud-init + provision.sh install Docker and bring up the
+# compose stack (Caddy edge on 443 → FrankenPHP app + queue + scheduler, SQLite).
 #
 #   ./deploy-scanner.sh cert       generate the operator secrets (cert + stack env)
 #   ./deploy-scanner.sh up         first-time create + provision (runs cert if needed)
@@ -17,14 +17,22 @@
 #   ./deploy-scanner.sh scan <store-id>          run an on-demand scan
 #
 # Config via env (all optional):
-#   REGION (us-east-1)  INSTANCE_TYPE (t3.small)  SSH_KEY (~/.ssh/id_ed25519.pub)
-#   PROJECT_TAG (jrox-scanner)  SCANNER_SECRETS_DIR (deploy/secrets)
+#   TARGET (aws) | proxmox — which infrastructure to stand up
+#   SSH_KEY (~/.ssh/id_ed25519.pub)  PROJECT_TAG (jrox-scanner)
+#   SCANNER_SECRETS_DIR (deploy/secrets)
 #   SCANNER_BASIC_AUTH_USER (operator)  SCANNER_BASIC_AUTH_PASSWORD (prompted)
+#   aws only: REGION (us-east-1), INSTANCE_TYPE (t3.small)
+#   proxmox only: SCANNER_KEYS_FILE (keys.txt — Proxmox API URL + token)
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TF_DIR="$SCRIPT_DIR/deploy/terraform"
+TARGET="${TARGET:-aws}"
+case "$TARGET" in
+  aws)     TF_DIR="$SCRIPT_DIR/deploy/terraform" ;;
+  proxmox) TF_DIR="$SCRIPT_DIR/deploy/terraform-proxmox" ;;
+  *) printf 'error: unknown TARGET "%s" (use aws or proxmox)\n' "$TARGET" >&2; exit 1 ;;
+esac
 REMOTE_APP_DIR=/opt/scanner
 SSH_USER=ubuntu
 
@@ -54,6 +62,7 @@ RSYNC_EXCLUDES=(
   --exclude='.superpowers/'
   --exclude='.claude/'
   --exclude='deploy/terraform/.terraform/'
+  --exclude='deploy/terraform-proxmox/.terraform/'
   --exclude='storage/logs/*'
 )
 
@@ -63,23 +72,36 @@ die()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
 tf() { terraform -chdir="$TF_DIR" "$@"; }
 
+# Terraform -var args. Proxmox facts come from the module's variable defaults and
+# its credentials from TF_VAR_proxmox_* (set by load_proxmox_creds), so only the
+# shared knobs are passed here. my_cidr is AWS-only.
 tf_var_args() {
-  printf '%s\n' \
-    -var "region=$REGION" \
-    -var "instance_type=$INSTANCE_TYPE" \
-    -var "ssh_public_key_path=$SSH_KEY" \
-    -var "operator_cidr=$(my_cidr)" \
-    -var "project_tag=$PROJECT_TAG"
+  if [ "$TARGET" = proxmox ]; then
+    printf '%s\n' \
+      -var "ssh_public_key_path=$SSH_KEY" \
+      -var "project_tag=$PROJECT_TAG"
+  else
+    printf '%s\n' \
+      -var "region=$REGION" \
+      -var "instance_type=$INSTANCE_TYPE" \
+      -var "ssh_public_key_path=$SSH_KEY" \
+      -var "operator_cidr=$(my_cidr)" \
+      -var "project_tag=$PROJECT_TAG"
+  fi
 }
 
 tf_var_args_destroy() {
-  local cidr; cidr="$(my_cidr 2>/dev/null || echo '0.0.0.0/32')"
-  printf '%s\n' \
-    -var "region=$REGION" \
-    -var "instance_type=$INSTANCE_TYPE" \
-    -var "ssh_public_key_path=$SSH_KEY" \
-    -var "operator_cidr=$cidr" \
-    -var "project_tag=$PROJECT_TAG"
+  if [ "$TARGET" = proxmox ]; then
+    tf_var_args
+  else
+    local cidr; cidr="$(my_cidr 2>/dev/null || echo '0.0.0.0/32')"
+    printf '%s\n' \
+      -var "region=$REGION" \
+      -var "instance_type=$INSTANCE_TYPE" \
+      -var "ssh_public_key_path=$SSH_KEY" \
+      -var "operator_cidr=$cidr" \
+      -var "project_tag=$PROJECT_TAG"
+  fi
 }
 
 my_cidr() {
@@ -97,12 +119,18 @@ require_instance() {
   printf '%s\n' "$ip"
 }
 
-preflight() {
+preflight() { if [ "$TARGET" = proxmox ]; then preflight_proxmox; else preflight_aws; fi; }
+
+require_ssh_key() {
+  local keyfile="${SSH_KEY/#\~/$HOME}"
+  [ -f "$keyfile" ] || die "SSH public key not found at '$keyfile' (set SSH_KEY=... to override)."
+}
+
+preflight_aws() {
   for c in terraform aws ssh rsync curl; do
     command -v "$c" >/dev/null 2>&1 || die "'$c' is not installed or not on PATH."
   done
-  local keyfile="${SSH_KEY/#\~/$HOME}"
-  [ -f "$keyfile" ] || die "SSH public key not found at '$keyfile' (set SSH_KEY=... to override)."
+  require_ssh_key
   aws sts get-caller-identity >/dev/null 2>&1 \
     || die "AWS credentials not found or invalid. Configure the AWS CLI (aws configure / SSO / env vars)."
   local vpc
@@ -111,6 +139,31 @@ preflight() {
     --query 'Vpcs[0].VpcId' --output text 2>/dev/null || true)"
   [ -n "$vpc" ] && [ "$vpc" != "None" ] \
     || die "no default VPC in region '$REGION'. This design requires one (it does not create a VPC)."
+}
+
+preflight_proxmox() {
+  for c in terraform ssh rsync curl openssl docker; do
+    command -v "$c" >/dev/null 2>&1 || die "'$c' is not installed or not on PATH."
+  done
+  require_ssh_key
+  load_proxmox_creds
+}
+
+# Read the Proxmox API URL + token from keys.txt and export them to Terraform as
+# TF_VAR_* (env, never argv — so the token can't appear in `ps` or a committed
+# file). Matches on the stable "API URL" / "TOKEN ID" / "TOKEN SECRET" suffixes,
+# tolerating `KEY = value` spacing and the file's misspelled `PROMOX` secret key.
+load_proxmox_creds() {
+  local f="${SCANNER_KEYS_FILE:-$SCRIPT_DIR/keys.txt}"
+  [ -f "$f" ] || die "Proxmox credentials file not found at '$f' (expected keys.txt with PROXMOX API URL / TOKEN ID / TOKEN SECRET; set SCANNER_KEYS_FILE to override)."
+  local url id secret
+  url="$(sed -n 's/.*API URL[[:space:]]*=[[:space:]]*//p'      "$f" | head -1 | tr -d '[:space:]')"
+  id="$(sed -n 's/.*TOKEN ID[[:space:]]*=[[:space:]]*//p'      "$f" | head -1 | tr -d '[:space:]')"
+  secret="$(sed -n 's/.*TOKEN SECRET[[:space:]]*=[[:space:]]*//p' "$f" | head -1 | tr -d '[:space:]')"
+  [ -n "$url" ] && [ -n "$id" ] && [ -n "$secret" ] \
+    || die "could not parse PROXMOX API URL / TOKEN ID / TOKEN SECRET from '$f'."
+  export TF_VAR_proxmox_endpoint="$url"
+  export TF_VAR_proxmox_api_token="${id}=${secret}"
 }
 
 ensure_init() { [ -d "$TF_DIR/.terraform" ] || tf init -input=false >/dev/null; }
@@ -228,7 +281,7 @@ cmd_up() {
   preflight
   ensure_secrets
   ensure_init
-  log "Applying Terraform (region=$REGION type=$INSTANCE_TYPE)"
+  log "Applying Terraform (target=$TARGET)"
   mapfile -t vars < <(tf_var_args)
   tf apply -input=false -auto-approve "${vars[@]}"
   local ip; ip="$(instance_ip)"
@@ -239,7 +292,10 @@ cmd_up() {
   remote "$ip" "cloud-init status --wait" || true
   rsync_tree "$ip"
   log "Provisioning (Docker + swap + compose up --build)"
-  remote "$ip" "sudo bash ${REMOTE_APP_DIR}/deploy/provision.sh"
+  # Proxmox has no cloud security group, so provision sets up in-VM ufw (22+443).
+  # AWS relies on its security group and leaves ufw off.
+  local ufw=0; [ "$TARGET" = proxmox ] && ufw=1
+  remote "$ip" "sudo env SCANNER_SETUP_UFW=$ufw bash ${REMOTE_APP_DIR}/deploy/provision.sh"
   print_ready "$ip"
 }
 
@@ -348,7 +404,7 @@ cmd_scan() {
   rcompose "$ip" "exec -T app php artisan scanner:scan ${id}"
 }
 
-usage() { sed -n '3,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR>=3 && /^#/ {sub(/^# ?/,""); print; next} NR>=3 {exit}' "${BASH_SOURCE[0]}"; }
 
 main() {
   local verb="${1:-}"; shift || true

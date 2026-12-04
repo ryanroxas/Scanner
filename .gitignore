@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Scanner deploy: operator Proxmox credentials, Terraform var files, and local state
+/keys.txt
+*.tfvars
+/deploy/terraform-proxmox/.terraform/

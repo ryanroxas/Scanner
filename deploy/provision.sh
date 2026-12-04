@@ -51,6 +51,19 @@ apt-get update -y
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 systemctl enable --now docker
 
+# In-VM firewall, only where there's no cloud security group (Proxmox sets
+# SCANNER_SETUP_UFW=1; AWS leaves it 0 and relies on its security group).
+# `allow 22` MUST precede `--force enable`, or the live SSH session is cut off.
+if [ "${SCANNER_SETUP_UFW:-0}" = "1" ]; then
+  log "Configuring ufw (allow 22 + 443, deny the rest)"
+  apt-get install -y ufw
+  ufw default deny incoming
+  ufw default allow outgoing
+  ufw allow 22/tcp
+  ufw allow 443/tcp
+  ufw --force enable
+fi
+
 cd "$APP_DIR/deploy"
 
 [ -f secrets/scanner.env ] \
