@@ -25,8 +25,9 @@ RUN composer dump-autoload --optimize --no-dev
 FROM dunglas/frankenphp:php8.4 AS runtime
 WORKDIR /app
 
-# SQLite PDO driver (the rest — mbstring, openssl, curl, dom — ship with the base).
-RUN install-php-extensions pdo_sqlite
+# SQLite PDO driver + zip (ZipArchive, used by the OSV advisory sync to unpack
+# ecosystem dumps). The rest — mbstring, openssl, curl, dom — ship with the base.
+RUN install-php-extensions pdo_sqlite zip
 
 RUN printf 'memory_limit=512M\n' > "$PHP_INI_DIR/conf.d/99-scanner.ini"
 
