@@ -31,7 +31,9 @@
             <tbody class="divide-y divide-zinc-800">
                 @forelse ($sites as $site)
                     <tr class="hover:bg-zinc-800/40">
-                        <td class="px-5 py-3 font-medium text-zinc-100">{{ $site->name }}</td>
+                        <td class="px-5 py-3 font-medium">
+                            <a href="{{ route('admin.sites.show', $site) }}" class="text-zinc-100 hover:text-red-400">{{ $site->name }}</a>
+                        </td>
                         <td class="px-5 py-3 text-zinc-500">{{ $site->primary_url }}</td>
                         <td class="px-5 py-3">
                             @if ($site->isVerified())

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Site;
 use App\Scanner\Checks\CheckCatalog;
+use App\Scanner\Reporting\SiteDashboardData;
 use App\Scanner\Scheduling\ScanSiteJob;
 use App\Scanner\Verification\SiteVerifier;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,11 @@ class SiteController
 
         return redirect()->route('admin.sites.index')
             ->with('status', "Added {$site->name}. Add the DNS TXT record below, then verify to enable scanning.");
+    }
+
+    public function show(Site $site): View
+    {
+        return view('admin.sites.show', SiteDashboardData::build($site));
     }
 
     public function edit(Site $site): View

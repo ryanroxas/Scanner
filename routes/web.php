@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/sites', [SiteController::class, 'index'])->name('admin.sites.index');
     Route::get('/sites/create', [SiteController::class, 'create'])->name('admin.sites.create');
     Route::post('/sites', [SiteController::class, 'store'])->name('admin.sites.store');
+    Route::get('/sites/{site}', [SiteController::class, 'show'])->name('admin.sites.show');
     Route::get('/sites/{site}/edit', [SiteController::class, 'edit'])->name('admin.sites.edit');
     Route::put('/sites/{site}', [SiteController::class, 'update'])->name('admin.sites.update');
     Route::post('/sites/{site}/scan', [SiteController::class, 'scan'])->name('admin.sites.scan');
