@@ -65,6 +65,36 @@ class SiteEditTest extends TestCase
         ])->assertSessionHasErrors('checks.0');
     }
 
+    public function test_changing_the_url_host_resets_verification(): void
+    {
+        $site = Site::factory()->create(['primary_url' => 'https://owned.example']); // verified by factory
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+        $this->assertTrue($site->isVerified());
+
+        $this->put("/sites/{$site->id}", [
+            'name' => $site->name,
+            'primary_url' => 'https://not-owned.example',
+            'frequency' => 'weekly',
+        ])->assertRedirect('/sites');
+
+        $this->assertFalse($site->fresh()->isVerified());
+    }
+
+    public function test_changing_only_www_prefix_keeps_verification(): void
+    {
+        $site = Site::factory()->create(['primary_url' => 'https://owned.example']);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => $site->name,
+            'primary_url' => 'https://www.owned.example/path',
+            'frequency' => 'weekly',
+        ])->assertRedirect('/sites');
+
+        // Same registrable host (www stripped) — ownership proof still holds.
+        $this->assertTrue($site->fresh()->isVerified());
+    }
+
     public function test_unchecking_everything_falls_back_to_all_checks(): void
     {
         $site = Site::factory()->create();

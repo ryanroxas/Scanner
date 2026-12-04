@@ -73,10 +73,19 @@ class SiteController
             'checks.*' => [Rule::in(CheckCatalog::keys())],
         ]);
 
+        $oldHost = $site->host();
+
         $site->update([
             'name' => $data['name'],
             'primary_url' => $data['primary_url'],
         ]);
+
+        // Verification is proof of ownership of a specific domain. If the host
+        // changes, that proof no longer applies — drop verification so the new
+        // domain must be re-verified before it can be scanned.
+        if ($site->host() !== $oldHost) {
+            $site->forceFill(['verified_at' => null])->save();
+        }
 
         $checks = $data['checks'] ?? [];
 
