@@ -12,6 +12,45 @@ your own IP reach 22 and 443.
 
 See the design spec: `docs/superpowers/specs/2026-12-03-scanner-admin-dockerized-design.md`.
 
+## Option A — one `terraform apply` (AWS, self-contained)
+
+`deploy/terraform/` stands the **entire** stack up on a fresh EC2 instance in a
+single `terraform apply`, with no wrapper script and nothing to pre-generate:
+
+```
+cd deploy/terraform
+terraform init
+terraform apply          # add -var 'operator_cidr=1.2.3.4/32' to pin your IP
+```
+
+What the apply does, end to end:
+- resolves the latest Ubuntu 24.04 AMI and your public IP (for the security group);
+- **generates all secrets itself** — a stable `APP_KEY`, an admin password
+  (`random_password`, or pass `-var admin_password=...`), and a self-signed TLS
+  cert (`tls_self_signed_cert`) whose SANs cover the instance IP/DNS and
+  `scanner.local`;
+- launches the instance (SSH + 443 open to your IP only, all egress);
+- bundles the app source (no `vendor/`, `node_modules/`, or `public/build` — those
+  are built inside the image) and uploads it with the rendered secrets over SSH;
+- runs the idempotent `provision.sh`: installs Docker + swap and brings the compose
+  stack up. Migrations run in the app entrypoint, so the schema (including the new
+  verification / scan-profile / active-authorization tables) is applied on boot.
+
+Then read the connection details (the password is sensitive, so ask for it):
+
+```
+terraform output url
+terraform output -raw admin_password
+```
+
+Open the `url` (accept the self-signed cert once) and sign in with
+`operator@scanner.local` + that password. `terraform destroy` removes everything.
+
+> The app layer is deployment-agnostic: the same image build + entrypoint
+> migrations run identically here, under Option B, and on Proxmox.
+
+## Option B — scripted lifecycle (`deploy-scanner.sh`)
+
 ## Prerequisites (on your machine)
 - `terraform`, `aws`, `ssh`, `rsync`, `curl`, `openssl`, and `docker` on PATH
   (`docker` is used locally only to hash the basic-auth password during `cert`).

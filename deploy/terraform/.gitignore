@@ -1,5 +1,7 @@
 # Terraform provider cache and runtime state — never committed.
 .terraform/
+# App bundle built during `terraform apply` for the single-apply deploy.
+.build/
 .terraform.tfstate.lock.info
 *.tfstate
 *.tfstate.*
