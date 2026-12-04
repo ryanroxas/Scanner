@@ -10,4 +10,8 @@ mkdir -p /data
 
 php artisan migrate --force
 
+# Seed/refresh the single admin login from SCANNER_ADMIN_EMAIL/PASSWORD
+# (no-op when unset). Idempotent.
+php artisan scanner:operator
+
 exec frankenphp php-server --listen :8000 --root /app/public

@@ -26,12 +26,15 @@ See the design spec: `docs/superpowers/specs/2026-12-03-scanner-admin-dockerized
 ./deploy-scanner.sh cert                    # generate operator secrets (ONE TIME, see below)
 ./deploy-scanner.sh up                      # create + provision (~a few minutes)
 ```
-`cert` writes `deploy/secrets/` (git-ignored): a stable `APP_KEY` + the basic-auth
-bcrypt hash in `scanner.env`, a self-signed cert `scanner.{crt,key}` for the fixed
-hostname `scanner.local`, and the rendered `Caddyfile`. It is **idempotent** — the
-`APP_KEY` and cert are generated once and never overwritten, so data signed/encrypted
-with the key survives a `rebuild`. Set the basic-auth user/password non-interactively
-with `SCANNER_BASIC_AUTH_USER` / `SCANNER_BASIC_AUTH_PASSWORD`, or be prompted.
+`cert` writes `deploy/secrets/` (git-ignored): a stable `APP_KEY` + the admin login
+(`SCANNER_ADMIN_EMAIL` / `SCANNER_ADMIN_PASSWORD`) in `scanner.env`, a self-signed
+cert `scanner.{crt,key}` for the fixed hostname `scanner.local`, and the rendered
+`Caddyfile`. It is **idempotent** — the `APP_KEY`, admin login and cert are generated
+once and never overwritten, so data signed/encrypted with the key survives a
+`rebuild`. The app seeds that login on boot (`php artisan scanner:operator`) and
+presents its own Laravel sign-in page; Caddy only terminates TLS. Set the admin
+email/password non-interactively with `SCANNER_ADMIN_EMAIL` / `SCANNER_ADMIN_PASSWORD`,
+or a strong password is generated for you.
 
 `up` then applies Terraform, rsyncs the tree **and** `deploy/secrets/` to `/opt/scanner`
 on the box, installs Docker + swap (`provision.sh`), and brings the compose stack up.
