@@ -3,11 +3,12 @@
 @section('heading', 'Dashboard')
 @section('content')
     @php
-        // Monochrome dark-red ramp: most severe = brightest, fading to deepest red.
         $sevColors = [
-            'critical' => '#ef4444', 'high' => '#b91c1c', 'medium' => '#7f1d1d',
-            'low' => '#5b1414', 'info' => '#3b0d0d',
+            'critical' => '#ef4444', 'high' => '#f97316', 'medium' => '#f59e0b',
+            'low' => '#0ea5e9', 'info' => '#a1a1aa',
         ];
+        // Dark-red ramp for the bar charts (trend + categories), brightest first.
+        $redRamp = ['#dc2626', '#b91c1c', '#991b1b', '#7f1d1d', '#5b1414'];
         $sevLabel = ['critical' => 'Critical', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low', 'info' => 'Info'];
         $openTotal = array_sum($severity);
 
@@ -95,8 +96,8 @@
                     @foreach ($trend as $pt)
                         <div class="group flex flex-1 flex-col items-center justify-end">
                             <span class="mb-1 text-[11px] font-medium text-zinc-400">{{ $pt['total'] }}</span>
-                            <div class="w-full rounded-t bg-red-800/90 shadow-[0_0_6px_rgba(127,29,29,0.35)] transition group-hover:bg-red-700"
-                                 style="height: {{ max(3, (int) round($pt['total'] / $tmax * 130)) }}px"
+                            <div class="w-full rounded-t shadow-[0_0_6px_rgba(127,29,29,0.35)] transition hover:brightness-125"
+                                 style="height: {{ max(3, (int) round($pt['total'] / $tmax * 130)) }}px; background: {{ $redRamp[$loop->index % count($redRamp)] }}"
                                  title="Scan {{ $pt['label'] }}: {{ $pt['total'] }} findings"></div>
                             <span class="mt-1 truncate text-[10px] text-zinc-600">{{ $pt['label'] }}</span>
                         </div>
@@ -122,7 +123,7 @@
                             <span class="font-semibold text-zinc-100">{{ $c['count'] }}</span>
                         </div>
                         <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
-                            <div class="h-full rounded-full bg-red-800 shadow-[0_0_5px_rgba(127,29,29,0.35)]" style="width: {{ max(4, (int) round($c['count'] / $cmax * 100)) }}%"></div>
+                            <div class="h-full rounded-full shadow-[0_0_5px_rgba(127,29,29,0.35)]" style="width: {{ max(4, (int) round($c['count'] / $cmax * 100)) }}%; background: {{ $redRamp[$loop->index % count($redRamp)] }}"></div>
                         </div>
                     </div>
                 @endforeach
