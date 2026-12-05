@@ -129,6 +129,70 @@ class ScanPagesTest extends TestCase
             ->assertSee('https://nvd.nist.gov/vuln/detail/CVE-2025-0001');
     }
 
+    public function test_show_renders_the_advisory_bulletin_with_details_and_meta(): void
+    {
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
+        $advisory = \App\Models\Advisory::create([
+            'source' => 'osv',
+            'external_id' => 'GHSA-xxxx-yyyy-zzzz',
+            'ecosystem' => 'composer',
+            'package' => 'acme/orm',
+            'severity' => 'high',
+            'cvss' => '9.8',
+            'summary' => 'SQL injection in acme/orm',
+            'details' => "## Impact\nAttacker can run arbitrary SQL.\n\n- bullet one\n- bullet two",
+            'fixed_versions' => ['2.1.0'],
+            'references' => [],
+        ]);
+        Finding::factory()->create([
+            'scan_id' => $scan->id,
+            'site_id' => $site->id,
+            'title' => 'Vulnerable dependency',
+            'severity' => Severity::High,
+            'check_key' => 'composer_audit',
+            'advisory_id' => $advisory->id,
+        ]);
+
+        $this->get("/scans/{$scan->public_id}")
+            ->assertOk()
+            ->assertSee('Advisory bulletin')
+            ->assertSee('GHSA-xxxx-yyyy-zzzz')
+            ->assertSee('CVSS 9.8')
+            ->assertSee('Fixed in 2.1.0')
+            ->assertSee('SQL injection in acme/orm')
+            ->assertSee('<h2>Impact</h2>', false)   // markdown rendered to HTML
+            ->assertSee('<li>bullet one</li>', false);
+    }
+
+    public function test_advisory_bulletin_markdown_strips_raw_html(): void
+    {
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
+        $advisory = \App\Models\Advisory::create([
+            'source' => 'osv',
+            'external_id' => 'GHSA-evil',
+            'ecosystem' => 'npm',
+            'package' => 'left-pad',
+            'summary' => null,
+            'details' => "Safe text <script>alert('xss')</script> more text",
+            'references' => [],
+        ]);
+        Finding::factory()->create([
+            'scan_id' => $scan->id,
+            'site_id' => $site->id,
+            'title' => 'Vulnerable dependency',
+            'severity' => Severity::High,
+            'check_key' => 'npm_audit',
+            'advisory_id' => $advisory->id,
+        ]);
+
+        $this->get("/scans/{$scan->public_id}")
+            ->assertOk()
+            ->assertSee('Safe text')
+            ->assertDontSee('<script>alert', false);
+    }
+
     public function test_show_renders_standard_reference_for_a_config_finding(): void
     {
         $site = Site::factory()->create();

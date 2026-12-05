@@ -32,6 +32,7 @@ class AdvisoryRepository
                 'severity' => $advisory->severity,
                 'cvss' => $advisory->cvss,
                 'summary' => $advisory->summary,
+                'details' => $advisory->details,
                 'references' => $advisory->references,
                 'synced_at' => now(),
             ],

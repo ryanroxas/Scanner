@@ -12,7 +12,7 @@ class Advisory extends Model
 
     protected $fillable = [
         'source', 'external_id', 'ecosystem', 'package', 'affected_ranges',
-        'fixed_versions', 'severity', 'cvss', 'summary', 'references', 'synced_at',
+        'fixed_versions', 'severity', 'cvss', 'summary', 'details', 'references', 'synced_at',
     ];
 
     protected $casts = [

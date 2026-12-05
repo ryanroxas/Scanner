@@ -26,6 +26,23 @@ class OsvSourceTest extends TestCase
         return new OsvSource($fake);
     }
 
+    public function test_maps_the_details_bulletin(): void
+    {
+        $record = $this->composerRecord();
+        $record['details'] = "## Impact\nAn attacker can inject SQL via the `name` field.\n\n## Fix\nUpgrade to 2.1.0.";
+
+        $out = iterator_to_array($this->sourceYielding($record)->fetch(Ecosystem::Composer));
+
+        $this->assertSame($record['details'], $out[0]->details);
+    }
+
+    public function test_details_is_null_when_absent(): void
+    {
+        $out = iterator_to_array($this->sourceYielding($this->composerRecord())->fetch(Ecosystem::Composer));
+
+        $this->assertNull($out[0]->details);
+    }
+
     private function composerRecord(): array
     {
         return [

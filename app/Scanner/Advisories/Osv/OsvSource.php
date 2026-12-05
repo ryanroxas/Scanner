@@ -124,6 +124,7 @@ class OsvSource implements AdvisorySource
             cvss: $cvss,
             summary: $record['summary'] ?? null,
             references: $references,
+            details: $record['details'] ?? null,
         );
     }
 }

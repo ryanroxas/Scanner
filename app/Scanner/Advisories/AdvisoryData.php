@@ -25,5 +25,6 @@ final readonly class AdvisoryData
         public ?string $cvss,
         public ?string $summary,
         public array $references,
+        public ?string $details = null,
     ) {}
 }
