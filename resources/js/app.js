@@ -149,3 +149,27 @@ function initScansLive() {
 }
 
 document.addEventListener('DOMContentLoaded', initScansLive);
+
+// Make scan rows clickable to open the scan. Delegated so it keeps working after
+// the live refresh swaps the rows. Clicks on real controls (links, the delete
+// button/form, inputs) fall through to their own behaviour, and
+// ctrl/cmd/middle-click opens in a new tab.
+function initRowLinks() {
+    const container = document.querySelector('[data-scans-body]');
+    if (!container) return;
+
+    container.addEventListener('click', (e) => {
+        if (e.target.closest('a, button, form, input, label, select')) return;
+        const row = e.target.closest('[data-row-href]');
+        if (!row || !container.contains(row)) return;
+
+        const href = row.dataset.rowHref;
+        if (e.metaKey || e.ctrlKey || e.button === 1) {
+            window.open(href, '_blank', 'noopener');
+        } else {
+            window.location.href = href;
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initRowLinks);

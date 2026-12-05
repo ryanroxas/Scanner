@@ -10,7 +10,7 @@
     ];
 @endphp
 @forelse ($scans as $scan)
-    <tr class="hover:bg-zinc-800/40">
+    <tr class="cursor-pointer hover:bg-zinc-800/40" data-row-href="{{ route('admin.scans.show', $scan) }}">
         <td class="px-5 py-3">
             <a href="{{ route('admin.scans.show', $scan) }}" class="font-mono font-medium text-red-400 hover:text-red-300">{{ $scan->public_id }}</a>
         </td>

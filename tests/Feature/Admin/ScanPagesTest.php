@@ -76,6 +76,7 @@ class ScanPagesTest extends TestCase
         $response->assertSeeText('Rows Site');
         $response->assertSeeText('Completed');
         $response->assertSeeText('4');
+        $response->assertSee('data-row-href', false); // whole row links to the scan
         // Partial only — not the full page chrome.
         $response->assertDontSee('<html', false);
         $response->assertDontSeeText('All scans');
