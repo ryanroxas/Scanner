@@ -28,6 +28,20 @@ use App\Scanner\Checks\Seo\SeoMetaDescriptionCheck;
 use App\Scanner\Checks\Seo\SeoSitemapCheck;
 use App\Scanner\Checks\Seo\SeoSocialCheck;
 use App\Scanner\Checks\Seo\SeoTitleCheck;
+use App\Scanner\Checks\Accessibility\FormLabelCheck;
+use App\Scanner\Checks\Accessibility\HeadingStructureCheck;
+use App\Scanner\Checks\Accessibility\HtmlLangCheck;
+use App\Scanner\Checks\Accessibility\ImageAltCheck;
+use App\Scanner\Checks\Accessibility\LinkTextCheck;
+use App\Scanner\Checks\BestPractice\CharsetCheck;
+use App\Scanner\Checks\BestPractice\DoctypeCheck;
+use App\Scanner\Checks\BestPractice\FaviconCheck;
+use App\Scanner\Checks\BestPractice\HttpsRedirectCheck;
+use App\Scanner\Checks\BestPractice\ViewportMetaCheck;
+use App\Scanner\Checks\Performance\CachingHeadersCheck;
+use App\Scanner\Checks\Performance\DomSizeCheck;
+use App\Scanner\Checks\Performance\PageWeightCheck;
+use App\Scanner\Checks\Performance\RenderBlockingCheck;
 use App\Scanner\Checks\ServerBannerCheck;
 use App\Scanner\Checks\SubresourceIntegrityCheck;
 use App\Scanner\Checks\TlsConfigCheck;
@@ -77,6 +91,23 @@ class ScannerServiceProvider extends ServiceProvider
         SeoSocialCheck::class,
         SeoIndexabilityCheck::class,
         SeoSitemapCheck::class,
+        // Accessibility (non-security site-health checks).
+        ImageAltCheck::class,
+        HtmlLangCheck::class,
+        LinkTextCheck::class,
+        FormLabelCheck::class,
+        HeadingStructureCheck::class,
+        // Performance (non-security site-health checks).
+        PageWeightCheck::class,
+        DomSizeCheck::class,
+        RenderBlockingCheck::class,
+        CachingHeadersCheck::class,
+        // Best practices / reliability (non-security site-health checks).
+        HttpsRedirectCheck::class,
+        ViewportMetaCheck::class,
+        CharsetCheck::class,
+        DoctypeCheck::class,
+        FaviconCheck::class,
     ];
 
     public function register(): void

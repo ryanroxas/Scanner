@@ -47,6 +47,26 @@ final class CheckCatalog
         'seo_social' => ['label' => 'Social / Open Graph tags', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
         'seo_indexability' => ['label' => 'Indexability (noindex guard)', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
         'seo_sitemap' => ['label' => 'XML sitemap', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
+
+        // --- Accessibility (non-security) ---
+        'a11y_img_alt' => ['label' => 'Image alt text', 'group' => 'Accessibility', 'type' => self::PASSIVE, 'category' => CheckCategory::ACCESSIBILITY],
+        'a11y_html_lang' => ['label' => 'Document language', 'group' => 'Accessibility', 'type' => self::PASSIVE, 'category' => CheckCategory::ACCESSIBILITY],
+        'a11y_link_text' => ['label' => 'Discernible link text', 'group' => 'Accessibility', 'type' => self::PASSIVE, 'category' => CheckCategory::ACCESSIBILITY],
+        'a11y_form_labels' => ['label' => 'Form field labels', 'group' => 'Accessibility', 'type' => self::PASSIVE, 'category' => CheckCategory::ACCESSIBILITY],
+        'a11y_headings' => ['label' => 'Heading structure', 'group' => 'Accessibility', 'type' => self::PASSIVE, 'category' => CheckCategory::ACCESSIBILITY],
+
+        // --- Performance (non-security) ---
+        'perf_page_weight' => ['label' => 'HTML page weight', 'group' => 'Performance', 'type' => self::PASSIVE, 'category' => CheckCategory::PERFORMANCE],
+        'perf_dom_size' => ['label' => 'DOM size', 'group' => 'Performance', 'type' => self::PASSIVE, 'category' => CheckCategory::PERFORMANCE],
+        'perf_render_blocking' => ['label' => 'Render-blocking resources', 'group' => 'Performance', 'type' => self::PASSIVE, 'category' => CheckCategory::PERFORMANCE],
+        'perf_caching' => ['label' => 'Caching headers', 'group' => 'Performance', 'type' => self::PASSIVE, 'category' => CheckCategory::PERFORMANCE],
+
+        // --- Best practices / reliability (non-security) ---
+        'bp_https_redirect' => ['label' => 'HTTP → HTTPS redirect', 'group' => 'Best practices', 'type' => self::PASSIVE, 'category' => CheckCategory::BEST_PRACTICE],
+        'bp_viewport' => ['label' => 'Mobile viewport', 'group' => 'Best practices', 'type' => self::PASSIVE, 'category' => CheckCategory::BEST_PRACTICE],
+        'bp_charset' => ['label' => 'Character encoding', 'group' => 'Best practices', 'type' => self::PASSIVE, 'category' => CheckCategory::BEST_PRACTICE],
+        'bp_doctype' => ['label' => 'HTML5 doctype', 'group' => 'Best practices', 'type' => self::PASSIVE, 'category' => CheckCategory::BEST_PRACTICE],
+        'bp_favicon' => ['label' => 'Favicon', 'group' => 'Best practices', 'type' => self::PASSIVE, 'category' => CheckCategory::BEST_PRACTICE],
     ];
 
     /** @return array<string, array{label: string, group: string, type: string, category: string}> */

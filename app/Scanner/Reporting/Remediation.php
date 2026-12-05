@@ -35,6 +35,20 @@ class Remediation
         'seo_social' => 'Add Open Graph (og:title, og:image) and Twitter card tags so shared links render a rich preview.',
         'seo_indexability' => 'Remove the noindex directive (meta robots / X-Robots-Tag) if this page should appear in search results.',
         'seo_sitemap' => 'Publish an XML sitemap at /sitemap.xml and reference it from robots.txt.',
+        'a11y_img_alt' => 'Add descriptive alt text to meaningful images; use alt="" for purely decorative ones.',
+        'a11y_html_lang' => 'Set the page language with <html lang="en"> (or the right code) so assistive tech reads it correctly.',
+        'a11y_link_text' => 'Give every link discernible text, or an aria-label / alt text when it is icon-only.',
+        'a11y_form_labels' => 'Associate each form control with a <label for> or an aria-label.',
+        'a11y_headings' => 'Use exactly one <h1> and a logical heading order to structure the page.',
+        'perf_page_weight' => 'Trim and compress the HTML, and defer non-critical content, to reduce document size.',
+        'perf_dom_size' => 'Simplify the markup and avoid deeply nested wrappers to shrink the DOM.',
+        'perf_render_blocking' => 'Defer or async non-critical scripts and inline critical CSS to unblock first paint.',
+        'perf_caching' => 'Send Cache-Control (and an ETag/Last-Modified) so browsers and CDNs can cache responses.',
+        'bp_https_redirect' => 'Redirect all plain-HTTP requests to HTTPS with a 301, and add HSTS.',
+        'bp_viewport' => 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> for mobile rendering.',
+        'bp_charset' => 'Declare <meta charset="utf-8"> as the first element in <head>.',
+        'bp_doctype' => 'Start the document with <!DOCTYPE html> to render in standards mode.',
+        'bp_favicon' => 'Add a <link rel="icon"> or serve /favicon.ico.',
     ];
 
     public static function for(string $checkKey): string
