@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Scan;
+use App\Scanner\Reporting\ScanReportData;
 use App\Scanner\Severity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,13 @@ class ScanController
             'severity' => $filter?->value,
             'severities' => Severity::cases(),
         ]);
+    }
+
+    public function report(Scan $scan): View
+    {
+        $scan->load('site');
+
+        return view('admin.scans.report', ScanReportData::build($scan));
     }
 
     public function destroy(Scan $scan): RedirectResponse

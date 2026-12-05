@@ -25,23 +25,38 @@ final class ScanTemplate
     private const TEMPLATES = [
         'lite' => [
             'label' => 'Lite',
-            'description' => 'Fast essentials — TLS, security headers, cookies, mixed content, server banner, security.txt.',
+            'description' => 'Fast security essentials — TLS, security headers, cookies, mixed content, server banner, security.txt.',
             'active' => false,
         ],
         'standard' => [
             'label' => 'Standard',
-            'description' => 'Full passive audit — every non-intrusive check. Recommended baseline.',
+            'description' => 'Full passive security audit — every non-intrusive security check. Recommended baseline.',
             'active' => false,
         ],
         'full' => [
-            'label' => 'Full',
-            'description' => 'Everything, including active probes (open redirect, reflected-XSS, path brute-force). Active probes still require authorization below.',
+            'label' => 'Full security',
+            'description' => 'Every security check, including active probes (open redirect, reflected-XSS, path brute-force). Active probes still require authorization below.',
             'active' => true,
         ],
         'dependencies' => [
             'label' => 'Dependencies',
             'description' => 'Software composition only — Composer and npm advisory checks.',
             'active' => false,
+        ],
+        'seo' => [
+            'label' => 'SEO',
+            'description' => 'Discoverability only — title, meta description, canonical, social tags, indexability and sitemap.',
+            'active' => false,
+        ],
+        'health' => [
+            'label' => 'Site health',
+            'description' => 'All non-security checks — SEO, accessibility, performance and best practices.',
+            'active' => false,
+        ],
+        'everything' => [
+            'label' => 'Everything',
+            'description' => 'Every check in every category, security and site-health. Active probes still require authorization below.',
+            'active' => true,
         ],
         'custom' => [
             'label' => 'Custom',
@@ -87,9 +102,14 @@ final class ScanTemplate
     {
         return match ($key) {
             'lite' => ['tls_config', 'security_headers', 'cookie_flags', 'mixed_content', 'server_banner', 'security_txt'],
-            'standard' => CheckCatalog::passiveKeys(),
-            'full' => CheckCatalog::keys(),
+            'standard' => CheckCatalog::passiveSecurityKeys(),
+            'full' => CheckCatalog::securityKeys(),
             'dependencies' => ['composer_audit', 'npm_audit'],
+            'seo' => CheckCatalog::keysForCategory(CheckCategory::SEO),
+            'accessibility' => CheckCatalog::keysForCategory(CheckCategory::ACCESSIBILITY),
+            'performance' => CheckCatalog::keysForCategory(CheckCategory::PERFORMANCE),
+            'health' => CheckCatalog::healthKeys(),
+            'everything' => CheckCatalog::keys(),
             default => CheckCatalog::keys(),
         };
     }

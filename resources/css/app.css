@@ -39,3 +39,12 @@
 .rx-md th, .rx-md td { border: 1px solid #3f3f46; padding: 0.3rem 0.55rem; text-align: left; }
 .rx-md th { background: #27272a; color: #d4d4d8; }
 .rx-md hr { border: 0; border-top: 1px solid #27272a; margin: 0.8rem 0; }
+
+/* Print the scan report cleanly: drop the app chrome, keep the report. */
+@media print {
+    aside, header, .print-hide { display: none !important; }
+    main { padding: 0 !important; }
+    .report-section { break-inside: avoid; }
+    details { break-inside: avoid; }
+    html, body { background: #0a0a0a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

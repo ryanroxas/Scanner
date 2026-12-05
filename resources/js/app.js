@@ -173,3 +173,15 @@ function initRowLinks() {
 }
 
 document.addEventListener('DOMContentLoaded', initRowLinks);
+
+// Print / export the scan report. Expand every advisory bulletin first so the
+// printed PDF is complete, then restore.
+function initPrint() {
+    document.addEventListener('click', (e) => {
+        if (! e.target.closest('[data-print]')) return;
+        document.querySelectorAll('[data-report] details').forEach((d) => { d.open = true; });
+        window.print();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initPrint);

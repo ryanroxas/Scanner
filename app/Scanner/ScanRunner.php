@@ -38,6 +38,7 @@ class ScanRunner
 
         $hadError = false;
         $counts = [];
+        $ran = [];
 
         foreach ($this->checks as $check) {
             $key = $check->key();
@@ -57,6 +58,8 @@ class ScanRunner
                 if (! $check->appliesTo($target)) {
                     continue;
                 }
+
+                $ran[] = $key;
 
                 foreach ($check->run($target) as $finding) {
                     $this->persist($target, $scan, $finding);
@@ -80,6 +83,7 @@ class ScanRunner
             'status' => $hadError ? 'completed_with_errors' : 'completed',
             'finished_at' => now(),
             'summary_counts' => $counts,
+            'checks_run' => array_values(array_unique($ran)),
         ]);
 
         event(new ScanCompleted($scan));

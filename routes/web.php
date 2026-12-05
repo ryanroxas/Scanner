@@ -23,6 +23,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/scans', [ScanController::class, 'index'])->name('admin.scans.index');
     Route::get('/scans/rows', [ScanController::class, 'rows'])->name('admin.scans.rows');
     Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('admin.scans.show');
+    Route::get('/scans/{scan}/report', [ScanController::class, 'report'])->name('admin.scans.report');
     Route::delete('/scans/{scan}', [ScanController::class, 'destroy'])->name('admin.scans.destroy');
 
     Route::get('/sites', [SiteController::class, 'index'])->name('admin.sites.index');

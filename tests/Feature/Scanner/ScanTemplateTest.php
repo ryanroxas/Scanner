@@ -20,14 +20,30 @@ class ScanTemplateTest extends TestCase
         $this->assertFalse($s->runsCheck('open_redirect')); // active, not in lite
     }
 
-    public function test_standard_template_runs_all_passive_but_no_active(): void
+    public function test_standard_template_runs_all_passive_security_but_no_active(): void
     {
         $s = new SiteScanSetting(['scan_template' => 'standard']);
 
-        foreach (CheckCatalog::passiveKeys() as $key) {
-            $this->assertTrue($s->runsCheck($key), "standard should run passive {$key}");
+        foreach (CheckCatalog::passiveSecurityKeys() as $key) {
+            $this->assertTrue($s->runsCheck($key), "standard should run passive security {$key}");
         }
         $this->assertFalse($s->runsCheck('open_redirect')); // active excluded
+        $this->assertFalse($s->runsCheck('seo_title'));     // non-security excluded
+    }
+
+    public function test_seo_and_health_templates_select_the_right_checks(): void
+    {
+        $seo = new SiteScanSetting(['scan_template' => 'seo']);
+        $this->assertTrue($seo->runsCheck('seo_title'));
+        $this->assertFalse($seo->runsCheck('tls_config')); // security excluded
+
+        $health = new SiteScanSetting(['scan_template' => 'health']);
+        $this->assertTrue($health->runsCheck('seo_title'));   // non-security included
+        $this->assertFalse($health->runsCheck('tls_config')); // security excluded
+
+        $everything = new SiteScanSetting(['scan_template' => 'everything']);
+        $this->assertTrue($everything->runsCheck('seo_title'));
+        $this->assertTrue($everything->runsCheck('tls_config'));
     }
 
     public function test_full_template_includes_active_checks(): void

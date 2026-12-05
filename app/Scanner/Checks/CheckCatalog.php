@@ -16,32 +16,40 @@ final class CheckCatalog
     public const ACTIVE = 'active';
 
     /**
-     * key => [label, group, type]. Order here is the order shown in the UI.
+     * key => [label, group, type, category]. Order here is the order shown in the UI.
      *
-     * @var array<string, array{label: string, group: string, type: string}>
+     * @var array<string, array{label: string, group: string, type: string, category: string}>
      */
     private const CHECKS = [
-        'tls_config' => ['label' => 'TLS configuration & certificate expiry', 'group' => 'Transport', 'type' => self::PASSIVE],
-        'security_headers' => ['label' => 'Security response headers', 'group' => 'Headers', 'type' => self::PASSIVE],
-        'cookie_flags' => ['label' => 'Cookie flags', 'group' => 'Headers', 'type' => self::PASSIVE],
-        'cors_config' => ['label' => 'CORS misconfiguration', 'group' => 'Headers', 'type' => self::PASSIVE],
-        'server_banner' => ['label' => 'Server / version banner disclosure', 'group' => 'Headers', 'type' => self::PASSIVE],
-        'mixed_content' => ['label' => 'Mixed content (http on https)', 'group' => 'Content', 'type' => self::PASSIVE],
-        'subresource_integrity' => ['label' => 'Subresource Integrity (SRI)', 'group' => 'Content', 'type' => self::PASSIVE],
-        'security_txt' => ['label' => 'security.txt & robots.txt', 'group' => 'Content', 'type' => self::PASSIVE],
-        'exposed_paths' => ['label' => 'Exposed sensitive paths', 'group' => 'Content', 'type' => self::PASSIVE],
-        'directory_listing' => ['label' => 'Directory listing enabled', 'group' => 'Content', 'type' => self::PASSIVE],
-        'dns_email_auth' => ['label' => 'DNS email auth (SPF / DMARC)', 'group' => 'DNS', 'type' => self::PASSIVE],
-        'dns_caa' => ['label' => 'DNS CAA record', 'group' => 'DNS', 'type' => self::PASSIVE],
-        'composer_audit' => ['label' => 'Composer dependency advisories', 'group' => 'Dependencies', 'type' => self::PASSIVE],
-        'npm_audit' => ['label' => 'npm dependency advisories', 'group' => 'Dependencies', 'type' => self::PASSIVE],
-        'payment_page' => ['label' => 'Payment / checkout page hardening', 'group' => 'Content', 'type' => self::PASSIVE],
-        'open_redirect' => ['label' => 'Open redirect probe', 'group' => 'Active probes', 'type' => self::ACTIVE],
-        'reflected_xss' => ['label' => 'Reflected-XSS marker probe', 'group' => 'Active probes', 'type' => self::ACTIVE],
-        'path_probe' => ['label' => 'Sensitive-path probe', 'group' => 'Active probes', 'type' => self::ACTIVE],
+        'tls_config' => ['label' => 'TLS configuration & certificate expiry', 'group' => 'Transport', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'security_headers' => ['label' => 'Security response headers', 'group' => 'Headers', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'cookie_flags' => ['label' => 'Cookie flags', 'group' => 'Headers', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'cors_config' => ['label' => 'CORS misconfiguration', 'group' => 'Headers', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'server_banner' => ['label' => 'Server / version banner disclosure', 'group' => 'Headers', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'mixed_content' => ['label' => 'Mixed content (http on https)', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'subresource_integrity' => ['label' => 'Subresource Integrity (SRI)', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'security_txt' => ['label' => 'security.txt & robots.txt', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'exposed_paths' => ['label' => 'Exposed sensitive paths', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'directory_listing' => ['label' => 'Directory listing enabled', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'dns_email_auth' => ['label' => 'DNS email auth (SPF / DMARC)', 'group' => 'DNS', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'dns_caa' => ['label' => 'DNS CAA record', 'group' => 'DNS', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'composer_audit' => ['label' => 'Composer dependency advisories', 'group' => 'Dependencies', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'npm_audit' => ['label' => 'npm dependency advisories', 'group' => 'Dependencies', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'payment_page' => ['label' => 'Payment / checkout page hardening', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'open_redirect' => ['label' => 'Open redirect probe', 'group' => 'Active probes', 'type' => self::ACTIVE, 'category' => CheckCategory::SECURITY],
+        'reflected_xss' => ['label' => 'Reflected-XSS marker probe', 'group' => 'Active probes', 'type' => self::ACTIVE, 'category' => CheckCategory::SECURITY],
+        'path_probe' => ['label' => 'Sensitive-path probe', 'group' => 'Active probes', 'type' => self::ACTIVE, 'category' => CheckCategory::SECURITY],
+
+        // --- SEO / discoverability (non-security) ---
+        'seo_title' => ['label' => 'Page title', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
+        'seo_meta_description' => ['label' => 'Meta description', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
+        'seo_canonical' => ['label' => 'Canonical URL', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
+        'seo_social' => ['label' => 'Social / Open Graph tags', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
+        'seo_indexability' => ['label' => 'Indexability (noindex guard)', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
+        'seo_sitemap' => ['label' => 'XML sitemap', 'group' => 'SEO', 'type' => self::PASSIVE, 'category' => CheckCategory::SEO],
     ];
 
-    /** @return array<string, array{label: string, group: string, type: string}> */
+    /** @return array<string, array{label: string, group: string, type: string, category: string}> */
     public static function all(): array
     {
         return self::CHECKS;
@@ -72,6 +80,38 @@ final class CheckCatalog
     public static function passiveKeys(): array
     {
         return array_keys(array_filter(self::CHECKS, fn ($m) => $m['type'] === self::PASSIVE));
+    }
+
+    public static function category(string $key): string
+    {
+        return self::CHECKS[$key]['category'] ?? CheckCategory::SECURITY;
+    }
+
+    /** @return string[] keys in the given category */
+    public static function keysForCategory(string $category): array
+    {
+        return array_keys(array_filter(self::CHECKS, fn ($m) => $m['category'] === $category));
+    }
+
+    /** @return string[] security check keys */
+    public static function securityKeys(): array
+    {
+        return self::keysForCategory(CheckCategory::SECURITY);
+    }
+
+    /** @return string[] passive security check keys */
+    public static function passiveSecurityKeys(): array
+    {
+        return array_keys(array_filter(
+            self::CHECKS,
+            fn ($m) => $m['type'] === self::PASSIVE && $m['category'] === CheckCategory::SECURITY,
+        ));
+    }
+
+    /** @return string[] all non-security (site-health) check keys */
+    public static function healthKeys(): array
+    {
+        return array_keys(array_filter(self::CHECKS, fn ($m) => $m['category'] !== CheckCategory::SECURITY));
     }
 
     /**

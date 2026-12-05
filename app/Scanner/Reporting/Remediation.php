@@ -29,6 +29,12 @@ class Remediation
         'payment_script_sri' => 'Add a Subresource Integrity (integrity=) attribute to the payment-page script, or self-host it.',
         'payment_page_csp' => 'Set a strict Content-Security-Policy on the checkout page: an explicit script-src allowlist with no unsafe-inline or wildcard.',
         'external_script_drift' => 'Investigate the new or changed third-party script on the checkout page and confirm the change was authorized (PCI DSS 11.6.1).',
+        'seo_title' => 'Give the page a unique, descriptive <title> of roughly 10–60 characters.',
+        'seo_meta_description' => 'Add a <meta name="description"> of roughly 50–160 characters summarising the page.',
+        'seo_canonical' => 'Declare an absolute canonical URL with <link rel="canonical" href="https://…"> to avoid duplicate-content dilution.',
+        'seo_social' => 'Add Open Graph (og:title, og:image) and Twitter card tags so shared links render a rich preview.',
+        'seo_indexability' => 'Remove the noindex directive (meta robots / X-Robots-Tag) if this page should appear in search results.',
+        'seo_sitemap' => 'Publish an XML sitemap at /sitemap.xml and reference it from robots.txt.',
     ];
 
     public static function for(string $checkKey): string

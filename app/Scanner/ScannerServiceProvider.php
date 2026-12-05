@@ -22,6 +22,12 @@ use App\Scanner\Checks\ReflectedXssProbeCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\SecurityTxtCheck;
 use App\Scanner\Checks\SensitivePathProbeCheck;
+use App\Scanner\Checks\Seo\SeoCanonicalCheck;
+use App\Scanner\Checks\Seo\SeoIndexabilityCheck;
+use App\Scanner\Checks\Seo\SeoMetaDescriptionCheck;
+use App\Scanner\Checks\Seo\SeoSitemapCheck;
+use App\Scanner\Checks\Seo\SeoSocialCheck;
+use App\Scanner\Checks\Seo\SeoTitleCheck;
 use App\Scanner\Checks\ServerBannerCheck;
 use App\Scanner\Checks\SubresourceIntegrityCheck;
 use App\Scanner\Checks\TlsConfigCheck;
@@ -64,6 +70,13 @@ class ScannerServiceProvider extends ServiceProvider
         OpenRedirectCheck::class,
         ReflectedXssProbeCheck::class,
         SensitivePathProbeCheck::class,
+        // SEO / discoverability (non-security site-health checks).
+        SeoTitleCheck::class,
+        SeoMetaDescriptionCheck::class,
+        SeoCanonicalCheck::class,
+        SeoSocialCheck::class,
+        SeoIndexabilityCheck::class,
+        SeoSitemapCheck::class,
     ];
 
     public function register(): void
