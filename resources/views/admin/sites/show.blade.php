@@ -3,9 +3,10 @@
 @section('heading', 'Site overview')
 @section('content')
     @php
+        // Monochrome dark-red ramp: most severe = brightest, fading to deepest red.
         $sevColors = [
-            'critical' => '#ef4444', 'high' => '#f97316', 'medium' => '#f59e0b',
-            'low' => '#0ea5e9', 'info' => '#a1a1aa',
+            'critical' => '#ef4444', 'high' => '#b91c1c', 'medium' => '#7f1d1d',
+            'low' => '#5b1414', 'info' => '#3b0d0d',
         ];
         $sevLabel = ['critical' => 'Critical', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low', 'info' => 'Info'];
         $openTotal = array_sum($severity);
