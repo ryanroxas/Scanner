@@ -87,3 +87,65 @@ function initScanProfilePreview() {
 }
 
 document.addEventListener('DOMContentLoaded', initScanProfilePreview);
+
+// Live auto-refresh for the scans table: poll the rows endpoint and swap the
+// tbody when it changes, so Status / Started / Ended / Findings update as scans
+// run. Polls faster while anything is queued or running, slower when idle, and
+// pauses while the tab is hidden.
+function initScansLive() {
+    const root = document.querySelector('[data-scans-live]');
+    if (!root) return;
+
+    const body = root.querySelector('[data-scans-body]');
+    const badge = root.querySelector('[data-scans-live-badge]');
+    const url = root.dataset.scansUrl;
+    if (!body || !url) return;
+
+    const FAST = 3000; // something is running
+    const SLOW = 12000; // everything is terminal
+    let timer = null;
+    let lastHtml = body.innerHTML;
+
+    const isActive = (html) => html.includes('animate-pulse') || html.includes('>Queued<');
+
+    const schedule = (delay) => {
+        clearTimeout(timer);
+        timer = setTimeout(tick, delay);
+    };
+
+    async function tick() {
+        if (document.hidden) {
+            schedule(FAST);
+            return;
+        }
+        try {
+            const res = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (res.ok) {
+                const html = await res.text();
+                // Same-origin, authenticated, server-escaped markup.
+                if (html !== lastHtml) {
+                    body.innerHTML = html;
+                    lastHtml = html;
+                }
+                if (badge) badge.classList.remove('hidden');
+                schedule(isActive(html) ? FAST : SLOW);
+                return;
+            }
+        } catch (e) {
+            // transient — just retry
+        }
+        schedule(SLOW);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) schedule(500);
+    });
+
+    if (badge) badge.classList.remove('hidden');
+    schedule(isActive(lastHtml) ? FAST : SLOW);
+}
+
+document.addEventListener('DOMContentLoaded', initScansLive);

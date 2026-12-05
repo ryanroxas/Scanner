@@ -49,6 +49,38 @@ class ScanPagesTest extends TestCase
         $response->assertSeeInOrder([$newest->public_id, $oldest->public_id]); // newest first
     }
 
+    public function test_index_shows_a_running_scan_as_in_progress(): void
+    {
+        $site = Site::factory()->create();
+        Scan::factory()->create(['site_id' => $site->id, 'status' => 'running', 'finished_at' => null]);
+
+        $this->get('/scans')
+            ->assertOk()
+            ->assertSee('data-scans-live', false) // live auto-refresh wired up
+            ->assertSeeText('In progress');
+    }
+
+    public function test_rows_endpoint_returns_just_the_table_rows(): void
+    {
+        $site = Site::factory()->create(['name' => 'Rows Site']);
+        $scan = Scan::factory()->create([
+            'site_id' => $site->id,
+            'status' => 'completed',
+            'summary_counts' => ['high' => 4],
+        ]);
+
+        $response = $this->get('/scans/rows');
+
+        $response->assertOk();
+        $response->assertSeeText($scan->public_id);
+        $response->assertSeeText('Rows Site');
+        $response->assertSeeText('Completed');
+        $response->assertSeeText('4');
+        // Partial only — not the full page chrome.
+        $response->assertDontSee('<html', false);
+        $response->assertDontSeeText('All scans');
+    }
+
     public function test_show_lists_findings_sorted_by_severity_desc(): void
     {
         $scan = $this->scanWithFindings();

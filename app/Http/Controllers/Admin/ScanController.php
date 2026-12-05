@@ -19,6 +19,14 @@ class ScanController
         ]);
     }
 
+    /** Just the table rows, for the live auto-refresh poll on the scans page. */
+    public function rows(): View
+    {
+        return view('admin.scans._rows', [
+            'scans' => Scan::with('site')->latest()->get(),
+        ]);
+    }
+
     public function show(Request $request, Scan $scan): View
     {
         $scan->load('site');
