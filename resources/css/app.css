@@ -48,3 +48,7 @@
     details { break-inside: avoid; }
     html, body { background: #0a0a0a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Scan report tabs */
+.report-tab { border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.report-tab.tab-active { color: #fafafa; border-bottom-color: #ef4444; }

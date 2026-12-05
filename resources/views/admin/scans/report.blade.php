@@ -13,6 +13,9 @@
         };
         $card = 'rounded-xl border border-red-900/30 bg-zinc-900 shadow-sm shadow-black/40';
         $C = 339.292; // 2πr for r=54
+        $findingCap = 15;
+        // First scanned section is the default active tab; else the first section.
+        $activeKey = collect($sections)->firstWhere('scanned', true)['key'] ?? ($sections[0]['key'] ?? null);
     @endphp
 
     <div data-report class="mx-auto max-w-5xl space-y-6">
@@ -36,7 +39,7 @@
                     $meta = [
                         ['Scan', $scan->public_id],
                         ['Date', $scan->started_at?->toDayDateTimeString() ?? '—'],
-                        ['Trigger', ucfirst((string) $scan->trigger)],
+                        ['Trigger', ucfirst(str_replace('_', ' ', (string) $scan->trigger))],
                         ['Status', ucfirst(str_replace('_', ' ', (string) $scan->status))],
                     ];
                 @endphp
@@ -76,7 +79,9 @@
 
             <div class="lg:col-span-2 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-3 content-start">
                 @foreach ($sections as $sec)
-                    <div class="{{ $card }} p-4" style="border-left: 3px solid {{ $sec['accent'] }}">
+                    <button type="button" data-tab-link="{{ $sec['key'] }}"
+                            class="{{ $card }} p-4 text-left transition hover:ring-1 hover:ring-red-800/60"
+                            style="border-left: 3px solid {{ $sec['accent'] }}">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold uppercase tracking-wide text-zinc-300">{{ $sec['label'] }}</span>
                             @if ($sec['scanned'])
@@ -89,14 +94,31 @@
                         @else
                             <div class="mt-2 text-sm text-zinc-600">Not scanned</div>
                         @endif
-                    </div>
+                    </button>
                 @endforeach
             </div>
         </div>
 
-        {{-- Sections --}}
+        {{-- Tab bar --}}
+        <div data-report-tabs class="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto border-b border-zinc-800 bg-zinc-950/90 px-1 py-1 backdrop-blur print-hide">
+            @foreach ($sections as $sec)
+                <button type="button" data-tab="{{ $sec['key'] }}"
+                        class="report-tab flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-sm font-medium text-zinc-400 hover:text-zinc-100 {{ $sec['key'] === $activeKey ? 'tab-active' : '' }}">
+                    <span class="h-2 w-2 rounded-full" style="background: {{ $sec['accent'] }}"></span>
+                    {{ $sec['label'] }}
+                    @if ($sec['scanned'])
+                        <span class="rounded px-1.5 py-0.5 text-[10px] font-bold text-white" style="background: {{ $gradeHex($sec['grade']) }}">{{ $sec['grade'] }}</span>
+                    @else
+                        <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">—</span>
+                    @endif
+                </button>
+            @endforeach
+        </div>
+
+        {{-- Sections (one visible at a time; print reveals all) --}}
         @foreach ($sections as $sec)
-            <section class="{{ $card }} report-section overflow-hidden">
+            <section data-section="{{ $sec['key'] }}" id="section-{{ $sec['key'] }}"
+                     class="{{ $card }} report-section overflow-hidden {{ $sec['key'] === $activeKey ? '' : 'hidden' }}">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 px-6 py-4" style="background: linear-gradient(90deg, {{ $sec['accent'] }}14, transparent)">
                     <div class="flex items-center gap-3">
                         <span class="h-3 w-3 rounded-full" style="background: {{ $sec['accent'] }}"></span>
@@ -107,9 +129,7 @@
                     </div>
                     @if ($sec['scanned'])
                         <div class="flex items-center gap-3">
-                            <div class="text-right">
-                                <div class="font-display text-xl font-bold text-zinc-100">{{ $sec['score'] }}<span class="text-xs font-normal text-zinc-600">/100</span></div>
-                            </div>
+                            <div class="font-display text-xl font-bold text-zinc-100">{{ $sec['score'] }}<span class="text-xs font-normal text-zinc-600">/100</span></div>
                             <span class="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white" style="background: {{ $gradeHex($sec['grade']) }}">{{ $sec['grade'] }}</span>
                         </div>
                     @endif
@@ -147,11 +167,24 @@
                             </div>
                         </div>
 
+                        @php $head = $sec['findings']->take($findingCap); $rest = $sec['findings']->slice($findingCap); @endphp
                         <div class="space-y-3">
-                            @foreach ($sec['findings'] as $finding)
+                            @foreach ($head as $finding)
                                 @include('admin.scans._finding', ['finding' => $finding])
                             @endforeach
                         </div>
+
+                        @if ($rest->isNotEmpty())
+                            <div data-more id="more-{{ $sec['key'] }}" class="mt-3 hidden space-y-3">
+                                @foreach ($rest as $finding)
+                                    @include('admin.scans._finding', ['finding' => $finding])
+                                @endforeach
+                            </div>
+                            <button type="button" data-show-all="more-{{ $sec['key'] }}"
+                                    class="mt-4 w-full rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white print-hide">
+                                Show all {{ $sec['findings']->count() }} {{ $sec['label'] }} findings
+                            </button>
+                        @endif
                     @endif
                 </div>
             </section>

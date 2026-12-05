@@ -185,3 +185,56 @@ function initPrint() {
 }
 
 document.addEventListener('DOMContentLoaded', initPrint);
+
+// Scan report: tabbed category sections. Only the active section shows; the top
+// scorecards and the tab bar switch sections. Print reveals everything.
+function initReportTabs() {
+    const bar = document.querySelector('[data-report-tabs]');
+    if (! bar) return;
+
+    const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+    const links = Array.from(document.querySelectorAll('[data-tab-link]'));
+    const sections = Array.from(document.querySelectorAll('[data-section]'));
+    const keys = sections.map((s) => s.dataset.section);
+
+    const activate = (key, scroll) => {
+        if (! keys.includes(key)) return;
+        sections.forEach((s) => s.classList.toggle('hidden', s.dataset.section !== key));
+        tabs.forEach((t) => t.classList.toggle('tab-active', t.dataset.tab === key));
+        if (window.history && history.replaceState) history.replaceState(null, '', '#' + key);
+        if (scroll) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    tabs.forEach((t) => t.addEventListener('click', () => activate(t.dataset.tab, false)));
+    links.forEach((l) => l.addEventListener('click', () => activate(l.dataset.tabLink, true)));
+
+    const hash = location.hash.replace('#', '');
+    if (hash) activate(hash, false);
+
+    // Expand every section + hidden findings for printing, then restore after.
+    const revealAll = () => {
+        sections.forEach((s) => s.classList.remove('hidden'));
+        document.querySelectorAll('[data-more]').forEach((m) => m.classList.remove('hidden'));
+    };
+    const restore = () => {
+        const active = tabs.find((t) => t.classList.contains('tab-active'));
+        if (active) activate(active.dataset.tab, false);
+    };
+    window.addEventListener('beforeprint', revealAll);
+    window.addEventListener('afterprint', restore);
+}
+
+document.addEventListener('DOMContentLoaded', initReportTabs);
+
+// "Show all N findings" expanders inside report sections.
+function initShowAll() {
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-show-all]');
+        if (! btn) return;
+        const wrap = document.getElementById(btn.dataset.showAll);
+        if (wrap) wrap.classList.remove('hidden');
+        btn.remove();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initShowAll);
