@@ -4,6 +4,14 @@
 @section('content')
     @php
         $order = ['critical', 'high', 'medium', 'low', 'info', 'error'];
+        // status => [label, dot colour, text colour, pulse]
+        $statusMap = [
+            'queued' => ['Queued', 'bg-zinc-400', 'text-zinc-300', false],
+            'running' => ['In progress', 'bg-sky-400', 'text-sky-300', true],
+            'completed' => ['Completed', 'bg-emerald-500', 'text-emerald-400', false],
+            'completed_with_errors' => ['Completed · errors', 'bg-amber-400', 'text-amber-300', false],
+            'error' => ['Error', 'bg-red-500', 'text-red-400', false],
+        ];
     @endphp
 
     <div class="overflow-hidden rounded-xl border border-red-900/30 bg-zinc-900 shadow-sm shadow-black/40">
@@ -19,6 +27,7 @@
                     <th class="px-5 py-2.5 font-medium">Status</th>
                     <th class="px-5 py-2.5 font-medium">Trigger</th>
                     <th class="px-5 py-2.5 font-medium">Started</th>
+                    <th class="px-5 py-2.5 font-medium">Ended</th>
                     <th class="px-5 py-2.5 font-medium">Findings</th>
                     <th class="px-5 py-2.5"></th>
                 </tr>
@@ -31,15 +40,15 @@
                         </td>
                         <td class="px-5 py-3 text-zinc-300">{{ $scan->site?->name }}</td>
                         <td class="px-5 py-3">
-                            @php $ok = $scan->status === 'completed'; $err = $scan->status === 'error'; @endphp
-                            <span class="inline-flex items-center gap-1.5 text-xs font-medium
-                                {{ $ok ? 'text-emerald-400' : ($err ? 'text-red-400' : 'text-zinc-500') }}">
-                                <span class="h-1.5 w-1.5 rounded-full {{ $ok ? 'bg-emerald-500' : ($err ? 'bg-red-500' : 'bg-zinc-500') }}"></span>
-                                {{ $scan->status }}
+                            @php $st = $statusMap[$scan->status] ?? [$scan->status, 'bg-zinc-500', 'text-zinc-400', false]; @endphp
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-800/60 px-2 py-0.5 text-xs font-medium {{ $st[2] }}">
+                                <span class="h-1.5 w-1.5 rounded-full {{ $st[1] }} {{ $st[3] ? 'animate-pulse' : '' }}"></span>
+                                {{ $st[0] }}
                             </span>
                         </td>
                         <td class="px-5 py-3 text-zinc-500">{{ $scan->trigger }}</td>
-                        <td class="px-5 py-3 text-zinc-500">{{ $scan->started_at?->diffForHumans() ?? '—' }}</td>
+                        <td class="px-5 py-3 text-zinc-500" title="{{ $scan->started_at }}">{{ $scan->started_at?->diffForHumans() ?? '—' }}</td>
+                        <td class="px-5 py-3 text-zinc-500" title="{{ $scan->finished_at }}">{{ $scan->finished_at?->diffForHumans() ?? '—' }}</td>
                         <td class="px-5 py-3">
                             @php $counts = $scan->summary_counts ?? []; @endphp
                             @if (empty($counts))
@@ -67,7 +76,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-5 py-10 text-center text-zinc-500">No scans yet. Add a site to get started.</td></tr>
+                    <tr><td colspan="8" class="px-5 py-10 text-center text-zinc-500">No scans yet. Add a site to get started.</td></tr>
                 @endforelse
             </tbody>
         </table>

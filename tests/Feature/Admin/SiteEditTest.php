@@ -40,6 +40,7 @@ class SiteEditTest extends TestCase
             'name' => 'New Name',
             'primary_url' => 'https://new.example',
             'frequency' => 'daily',
+            'scan_template' => 'custom',
             'enabled' => '1',
             'checks' => ['security_headers', 'tls_config'],
         ])->assertRedirect('/sites');
@@ -61,6 +62,7 @@ class SiteEditTest extends TestCase
             'name' => 'X',
             'primary_url' => 'https://x.example',
             'frequency' => 'weekly',
+            'scan_template' => 'custom',
             'active_scanning_authorized' => '1',
         ])->assertRedirect('/sites');
 
@@ -77,6 +79,49 @@ class SiteEditTest extends TestCase
             ->assertSeeText('Authorize active scanning');
     }
 
+    public function test_edit_page_shows_the_template_selector(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'scan_template' => 'standard']);
+
+        $this->get("/sites/{$site->id}/edit")
+            ->assertOk()
+            ->assertSeeText('Template')
+            ->assertSeeText('Lite')
+            ->assertSeeText('Full');
+    }
+
+    public function test_update_persists_a_preset_template(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'scan_template' => 'custom']);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => $site->name,
+            'primary_url' => $site->primary_url,
+            'frequency' => 'weekly',
+            'scan_template' => 'lite',
+        ])->assertRedirect('/sites');
+
+        $settings = $site->settings->refresh();
+        $this->assertSame('lite', $settings->scan_template);
+        $this->assertTrue($settings->runsCheck('tls_config'));
+        $this->assertFalse($settings->runsCheck('dns_caa')); // lite excludes DNS checks
+    }
+
+    public function test_update_rejects_an_unknown_template(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly']);
+
+        $this->put("/sites/{$site->id}", [
+            'name' => $site->name,
+            'primary_url' => $site->primary_url,
+            'frequency' => 'weekly',
+            'scan_template' => 'nessus-pci-asv',
+        ])->assertSessionHasErrors('scan_template');
+    }
+
     public function test_update_rejects_unknown_check_keys(): void
     {
         $site = Site::factory()->create();
@@ -86,6 +131,7 @@ class SiteEditTest extends TestCase
             'name' => 'X',
             'primary_url' => 'https://x.example',
             'frequency' => 'weekly',
+            'scan_template' => 'custom',
             'checks' => ['not_a_real_check'],
         ])->assertSessionHasErrors('checks.0');
     }
@@ -100,6 +146,7 @@ class SiteEditTest extends TestCase
             'name' => $site->name,
             'primary_url' => 'https://not-owned.example',
             'frequency' => 'weekly',
+            'scan_template' => 'custom',
         ])->assertRedirect('/sites');
 
         $this->assertFalse($site->fresh()->isVerified());
@@ -114,6 +161,7 @@ class SiteEditTest extends TestCase
             'name' => $site->name,
             'primary_url' => 'https://www.owned.example/path',
             'frequency' => 'weekly',
+            'scan_template' => 'custom',
         ])->assertRedirect('/sites');
 
         // Same registrable host (www stripped) — ownership proof still holds.
@@ -129,6 +177,7 @@ class SiteEditTest extends TestCase
             'name' => 'X',
             'primary_url' => 'https://x.example',
             'frequency' => 'weekly',
+            'scan_template' => 'custom',
         ])->assertRedirect('/sites');
 
         $this->assertNull($site->settings->refresh()->enabled_checks);

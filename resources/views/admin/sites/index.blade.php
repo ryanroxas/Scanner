@@ -47,6 +47,7 @@
                             @if ($site->settings && ! $site->settings->enabled)
                                 <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-300 ring-1 ring-amber-500/30">Paused</span>
                             @endif
+                            <div class="mt-0.5 text-xs text-zinc-600">{{ \App\Scanner\Checks\ScanTemplate::label($site->settings?->scan_template) }} profile</div>
                         </td>
                         <td class="px-5 py-3 text-zinc-500">{{ $site->settings?->next_due_at?->diffForHumans() ?? '—' }}</td>
                         <td class="px-5 py-3 text-zinc-300">{{ $site->scans_count }}</td>

@@ -46,7 +46,7 @@
             ['label' => 'Open findings', 'value' => $stats['open_findings'], 'tone' => 'text-zinc-100', 'sub' => 'latest scan'],
             ['label' => 'Critical', 'value' => $stats['critical'], 'tone' => 'text-red-400', 'sub' => 'needs immediate action'],
             ['label' => 'High', 'value' => $stats['high'], 'tone' => 'text-orange-400', 'sub' => 'prioritise this week'],
-            ['label' => 'Total scans', 'value' => $stats['total_scans'], 'tone' => 'text-zinc-100', 'sub' => $site->settings?->frequency ? ucfirst($site->settings->frequency).' schedule' : 'no schedule'],
+            ['label' => 'Total scans', 'value' => $stats['total_scans'], 'tone' => 'text-zinc-100', 'sub' => (\App\Scanner\Checks\ScanTemplate::label($site->settings?->scan_template)).' · '.($site->settings?->frequency ? ucfirst($site->settings->frequency) : 'no schedule')],
             ['label' => 'Last scan', 'value' => $stats['last_scan_at']?->diffForHumans() ?? '—', 'tone' => 'text-zinc-100 text-lg', 'sub' => $stats['last_status'] ?? 'never run'],
         ];
     @endphp

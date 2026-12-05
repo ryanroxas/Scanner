@@ -51,9 +51,25 @@
             <div class="border-t border-zinc-800 pt-5">
                 <div class="mb-1 flex items-center justify-between">
                     <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Scan profile</h2>
-                    <span class="text-xs text-zinc-500">{{ $enabled === null ? 'All checks (default)' : count($enabled).' selected' }}</span>
+                    <span class="text-xs text-zinc-500">{{ $enabled === null ? 'All checks' : count($enabled).' checks' }}</span>
                 </div>
-                <p class="mb-4 text-xs text-zinc-500">Choose which checks run for this site. Leave everything checked to run the full suite. Active probes send crafted requests and only run on verified, authorised sites.</p>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-zinc-300" for="scan_template">Template</label>
+                    <select id="scan_template" name="scan_template"
+                            class="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-red-500 focus:ring-2 focus:ring-red-500/30 sm:w-80">
+                        @foreach ($templates as $key => $meta)
+                            <option value="{{ $key }}" @selected(old('scan_template', $template) === $key)>{{ $meta['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <div class="mt-2 space-y-0.5 text-xs text-zinc-500">
+                        @foreach ($templates as $key => $meta)
+                            <p><span class="font-medium text-zinc-400">{{ $meta['label'] }}:</span> {{ $meta['description'] }}</p>
+                        @endforeach
+                    </div>
+                </div>
+
+                <p class="mb-4 text-xs text-zinc-500">The checks below define the <span class="font-medium text-zinc-400">Custom</span> template. Presets select checks for you; switch to Custom to pick individual checks. Active probes send crafted requests and only run on verified, authorised sites.</p>
 
                 <label class="mb-4 flex items-start gap-2 rounded-lg border border-amber-900/40 bg-amber-950/20 p-3 text-sm text-amber-200">
                     <input type="checkbox" name="active_scanning_authorized" value="1" @checked(old('active_scanning_authorized', $site->settings?->active_scanning_authorized ?? false))

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Site;
 use App\Scanner\Checks\CheckCatalog;
+use App\Scanner\Checks\ScanTemplate;
 use App\Scanner\Reporting\SiteDashboardData;
 use App\Scanner\Scheduling\ScanSiteJob;
 use App\Scanner\Verification\SiteVerifier;
@@ -45,6 +46,7 @@ class SiteController
             'enabled' => true,
             'frequency' => $data['frequency'] ?? 'weekly',
             'next_due_at' => now(),
+            'scan_template' => ScanTemplate::DEFAULT,
         ]);
 
         return redirect()->route('admin.sites.index')
@@ -63,8 +65,11 @@ class SiteController
         return view('admin.sites.edit', [
             'site' => $site,
             'groups' => CheckCatalog::grouped(),
-            // null profile = every check enabled; otherwise only the listed keys.
-            'enabled' => $site->settings?->enabled_checks,
+            'templates' => ScanTemplate::all(),
+            'template' => $site->settings?->scan_template ?? ScanTemplate::DEFAULT,
+            // The checks the current profile resolves to (null = all), used to
+            // pre-tick the custom checkboxes.
+            'enabled' => $site->settings?->effectiveCheckKeys(),
         ]);
     }
 
@@ -76,6 +81,7 @@ class SiteController
             'frequency' => ['required', 'in:daily,weekly,monthly'],
             'enabled' => ['nullable', 'boolean'],
             'active_scanning_authorized' => ['nullable', 'boolean'],
+            'scan_template' => ['required', Rule::in(ScanTemplate::keys())],
             'checks' => ['nullable', 'array'],
             'checks.*' => [Rule::in(CheckCatalog::keys())],
         ]);
@@ -100,7 +106,9 @@ class SiteController
             'frequency' => $data['frequency'],
             'enabled' => (bool) ($data['enabled'] ?? false),
             'active_scanning_authorized' => (bool) ($data['active_scanning_authorized'] ?? false),
-            // Empty selection means "run everything" rather than a dead scan.
+            'scan_template' => $data['scan_template'],
+            // Only meaningful for the custom template; empty selection means
+            // "run everything" rather than a dead scan.
             'enabled_checks' => $checks === [] ? null : array_values($checks),
         ]);
 
@@ -125,6 +133,7 @@ class SiteController
             'enabled' => true,
             'frequency' => 'weekly',
             'next_due_at' => now(),
+            'scan_template' => ScanTemplate::DEFAULT,
         ]);
 
         $settings->update(['enabled' => ! $settings->enabled]);
