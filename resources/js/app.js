@@ -1,1 +1,89 @@
-//
+// Live "will scan" preview on the site edit page: when a scan template is
+// selected, show exactly which checks it will run. For the Custom template the
+// list reflects the ticked checkboxes live. Degrades to the server-rendered
+// list when JS is unavailable.
+function initScanProfilePreview() {
+    const root = document.querySelector('[data-scan-profile]');
+    if (!root) return;
+
+    const select = root.querySelector('[data-template-select]');
+    const list = root.querySelector('[data-preview-list]');
+    const count = root.querySelector('[data-preview-count]');
+    const desc = root.querySelector('[data-preview-desc]');
+    if (!select || !list || !count) return;
+
+    let templateChecks = {};
+    let checkMeta = {};
+    try {
+        templateChecks = JSON.parse(root.dataset.templateChecks || '{}');
+        checkMeta = JSON.parse(root.dataset.checkMeta || '{}');
+    } catch (e) {
+        return; // keep the server-rendered fallback
+    }
+
+    const boxes = Array.from(root.querySelectorAll('input[name="checks[]"]'));
+    const fieldsets = Array.from(root.querySelectorAll('[data-check-fieldset]'));
+
+    const checkedKeys = () => boxes.filter((b) => b.checked).map((b) => b.value);
+
+    const keysFor = (template) => {
+        // null entry (Custom) → derive from the ticked boxes.
+        const preset = templateChecks[template];
+        return preset == null ? checkedKeys() : preset;
+    };
+
+    const render = () => {
+        const template = select.value;
+        const isCustom = templateChecks[template] == null;
+
+        // Presets own the check list; dim the checkboxes but keep them enabled
+        // so the form still posts them.
+        fieldsets.forEach((fs) => {
+            fs.classList.toggle('opacity-40', !isCustom);
+            fs.classList.toggle('pointer-events-none', !isCustom);
+        });
+
+        const option = select.options[select.selectedIndex];
+        if (desc) desc.textContent = option ? option.dataset.desc || '' : '';
+
+        const keys = keysFor(template);
+        list.innerHTML = '';
+
+        if (keys.length === 0) {
+            const li = document.createElement('li');
+            li.className = 'py-1.5 text-sm text-zinc-500';
+            li.textContent = 'No checks selected.';
+            list.appendChild(li);
+        }
+
+        keys.forEach((key) => {
+            const meta = checkMeta[key];
+            if (!meta) return;
+            const li = document.createElement('li');
+            li.className = 'flex items-center justify-between gap-2 py-1.5 text-sm text-zinc-300';
+
+            const name = document.createElement('span');
+            name.textContent = meta.label;
+            li.appendChild(name);
+
+            if (meta.active) {
+                const badge = document.createElement('span');
+                badge.className = 'rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300 ring-1 ring-amber-500/30';
+                badge.textContent = 'active';
+                li.appendChild(badge);
+            }
+            list.appendChild(li);
+        });
+
+        count.textContent = keys.length + (keys.length === 1 ? ' check' : ' checks');
+    };
+
+    select.addEventListener('change', render);
+    boxes.forEach((b) => b.addEventListener('change', () => {
+        if (templateChecks[select.value] == null) render();
+    }));
+
+    render();
+}
+
+document.addEventListener('DOMContentLoaded', initScanProfilePreview);

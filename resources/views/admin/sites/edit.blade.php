@@ -2,8 +2,30 @@
 @section('title', 'Edit '.$site->name)
 @section('heading', 'Edit site')
 @section('content')
-    @php($enabledSet = $enabled === null ? null : array_flip($enabled))
-    <div class="max-w-3xl">
+    @php
+        $enabledSet = $enabled === null ? null : array_flip($enabled);
+        // Data for the live "will scan" preview.
+        $tplChecks = [];
+        foreach ($templates as $tk => $tm) {
+            $tplChecks[$tk] = $tk === \App\Scanner\Checks\ScanTemplate::CUSTOM
+                ? null // custom: resolved client-side from the ticked boxes
+                : \App\Scanner\Checks\ScanTemplate::checksFor($tk);
+        }
+        $checkMeta = [];
+        foreach ($groups as $gName => $gChecks) {
+            foreach ($gChecks as $cKey => $cMeta) {
+                $checkMeta[$cKey] = [
+                    'label' => $cMeta['label'],
+                    'active' => $cMeta['type'] === \App\Scanner\Checks\CheckCatalog::ACTIVE,
+                ];
+            }
+        }
+        // Server-rendered fallback list (what the current template scans) for no-JS.
+        $previewKeys = $template === \App\Scanner\Checks\ScanTemplate::CUSTOM
+            ? ($enabled ?? array_keys($checkMeta))
+            : \App\Scanner\Checks\ScanTemplate::checksFor($template);
+    @endphp
+    <div class="max-w-5xl">
         @if ($errors->any())
             <div class="mb-5 rounded-lg border border-red-800/60 bg-red-950/50 px-4 py-3 text-sm text-red-300">
                 <ul class="list-inside list-disc space-y-0.5">
@@ -49,58 +71,82 @@
             </div>
 
             <div class="border-t border-zinc-800 pt-5">
-                <div class="mb-1 flex items-center justify-between">
-                    <h2 class="font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Scan profile</h2>
-                    <span class="text-xs text-zinc-500">{{ $enabled === null ? 'All checks' : count($enabled).' checks' }}</span>
-                </div>
+                <h2 class="mb-4 font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Scan profile</h2>
 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-zinc-300" for="scan_template">Template</label>
-                    <select id="scan_template" name="scan_template"
-                            class="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-red-500 focus:ring-2 focus:ring-red-500/30 sm:w-80">
-                        @foreach ($templates as $key => $meta)
-                            <option value="{{ $key }}" @selected(old('scan_template', $template) === $key)>{{ $meta['label'] }}</option>
-                        @endforeach
-                    </select>
-                    <div class="mt-2 space-y-0.5 text-xs text-zinc-500">
-                        @foreach ($templates as $key => $meta)
-                            <p><span class="font-medium text-zinc-400">{{ $meta['label'] }}:</span> {{ $meta['description'] }}</p>
-                        @endforeach
-                    </div>
-                </div>
+                <div class="grid gap-6 lg:grid-cols-5"
+                     data-scan-profile
+                     data-template-checks='@json($tplChecks)'
+                     data-check-meta='@json($checkMeta)'>
 
-                <p class="mb-4 text-xs text-zinc-500">The checks below define the <span class="font-medium text-zinc-400">Custom</span> template. Presets select checks for you; switch to Custom to pick individual checks. Active probes send crafted requests and only run on verified, authorised sites.</p>
-
-                <label class="mb-4 flex items-start gap-2 rounded-lg border border-amber-900/40 bg-amber-950/20 p-3 text-sm text-amber-200">
-                    <input type="checkbox" name="active_scanning_authorized" value="1" @checked(old('active_scanning_authorized', $site->settings?->active_scanning_authorized ?? false))
-                           class="mt-0.5 h-4 w-4 rounded border-amber-700 bg-zinc-950 text-amber-500 focus:ring-amber-500/40">
-                    <span>
-                        <span class="font-semibold">Authorize active scanning</span> — I own or am permitted to actively test this site.
-                        Active probes (open redirect, reflected-XSS, path brute-force) send crafted requests and run only when this is enabled <em>and</em> the domain is verified.
-                    </span>
-                </label>
-
-                <div class="grid gap-5 sm:grid-cols-2">
-                    @foreach ($groups as $group => $checks)
-                        <fieldset class="rounded-lg border border-zinc-800 bg-zinc-950/40 p-4">
-                            <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ $group }}</legend>
-                            <div class="space-y-2">
-                                @foreach ($checks as $key => $meta)
-                                    @php($isChecked = $enabledSet === null ? true : isset($enabledSet[$key]))
-                                    <label class="flex items-start gap-2 text-sm text-zinc-300">
-                                        <input type="checkbox" name="checks[]" value="{{ $key }}" @checked(old('checks') ? in_array($key, old('checks'), true) : $isChecked)
-                                               class="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-950 text-red-600 focus:ring-red-500/40">
-                                        <span>
-                                            {{ $meta['label'] }}
-                                            @if ($meta['type'] === \App\Scanner\Checks\CheckCatalog::ACTIVE)
-                                                <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300 ring-1 ring-amber-500/30">active</span>
-                                            @endif
-                                        </span>
-                                    </label>
+                    {{-- Left: template + custom checks --}}
+                    <div class="lg:col-span-3">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-zinc-300" for="scan_template">Template</label>
+                            <select id="scan_template" name="scan_template" data-template-select
+                                    class="mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-red-500 focus:ring-2 focus:ring-red-500/30">
+                                @foreach ($templates as $key => $meta)
+                                    <option value="{{ $key }}" data-desc="{{ $meta['description'] }}" @selected(old('scan_template', $template) === $key)>{{ $meta['label'] }}</option>
                                 @endforeach
+                            </select>
+                        </div>
+
+                        <label class="mb-4 flex items-start gap-2 rounded-lg border border-amber-900/40 bg-amber-950/20 p-3 text-sm text-amber-200">
+                            <input type="checkbox" name="active_scanning_authorized" value="1" @checked(old('active_scanning_authorized', $site->settings?->active_scanning_authorized ?? false))
+                                   class="mt-0.5 h-4 w-4 rounded border-amber-700 bg-zinc-950 text-amber-500 focus:ring-amber-500/40">
+                            <span>
+                                <span class="font-semibold">Authorize active scanning</span> — I own or am permitted to actively test this site.
+                                Active probes send crafted requests and run only when this is enabled <em>and</em> the domain is verified.
+                            </span>
+                        </label>
+
+                        <p class="mb-3 text-xs text-zinc-500">The checks below define the <span class="font-medium text-zinc-400">Custom</span> template. Presets select checks for you; switch to Custom to pick individual checks.</p>
+
+                        <div class="grid gap-4 sm:grid-cols-2" data-check-groups>
+                            @foreach ($groups as $group => $checks)
+                                <fieldset class="rounded-lg border border-zinc-800 bg-zinc-950/40 p-4 transition" data-check-fieldset>
+                                    <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ $group }}</legend>
+                                    <div class="space-y-2">
+                                        @foreach ($checks as $key => $meta)
+                                            @php($isChecked = $enabledSet === null ? true : isset($enabledSet[$key]))
+                                            <label class="flex items-start gap-2 text-sm text-zinc-300">
+                                                <input type="checkbox" name="checks[]" value="{{ $key }}" @checked(old('checks') ? in_array($key, old('checks'), true) : $isChecked)
+                                                       class="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-950 text-red-600 focus:ring-red-500/40">
+                                                <span>
+                                                    {{ $meta['label'] }}
+                                                    @if ($meta['type'] === \App\Scanner\Checks\CheckCatalog::ACTIVE)
+                                                        <span class="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300 ring-1 ring-amber-500/30">active</span>
+                                                    @endif
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Right: live "will scan" preview --}}
+                    <aside class="lg:col-span-2">
+                        <div class="sticky top-5 rounded-lg border border-red-900/30 bg-zinc-950/60 p-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-display text-xs font-semibold uppercase tracking-wide text-zinc-100">Will scan</h3>
+                                <span class="text-xs font-medium text-red-400" data-preview-count>{{ count($previewKeys) }} {{ \Illuminate\Support\Str::plural('check', count($previewKeys)) }}</span>
                             </div>
-                        </fieldset>
-                    @endforeach
+                            <p class="mt-1 text-xs text-zinc-500" data-preview-desc>{{ $templates[$template]['description'] ?? '' }}</p>
+                            <ul class="mt-3 divide-y divide-zinc-800/70" data-preview-list>
+                                @foreach ($previewKeys as $key)
+                                    @if (isset($checkMeta[$key]))
+                                        <li class="flex items-center justify-between gap-2 py-1.5 text-sm text-zinc-300">
+                                            <span>{{ $checkMeta[$key]['label'] }}</span>
+                                            @if ($checkMeta[$key]['active'])
+                                                <span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300 ring-1 ring-amber-500/30">active</span>
+                                            @endif
+                                        </li>
+                                    @endif
+                                @endforeach
+                            </ul>
+                        </div>
+                    </aside>
                 </div>
             </div>
 
