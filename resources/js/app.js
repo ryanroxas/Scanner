@@ -24,6 +24,15 @@ function initScanProfilePreview() {
     const boxes = Array.from(root.querySelectorAll('input[name="checks[]"]'));
     const fieldsets = Array.from(root.querySelectorAll('[data-check-fieldset]'));
 
+    const repoInput = document.querySelector('[data-repo-url]');
+    const codeNote = root.querySelector('[data-code-note]');
+    let codeKeys = [];
+    try {
+        codeKeys = JSON.parse(root.dataset.codeKeys || '[]');
+    } catch (e) {
+        codeKeys = [];
+    }
+
     const checkedKeys = () => boxes.filter((b) => b.checked).map((b) => b.value);
 
     const keysFor = (template) => {
@@ -75,6 +84,11 @@ function initScanProfilePreview() {
             list.appendChild(li);
         });
 
+        if (codeNote) {
+            const hasRepo = !!(repoInput && repoInput.value.trim() !== '');
+            codeNote.classList.toggle('hidden', hasRepo || !keys.some((k) => codeKeys.includes(k)));
+        }
+
         count.textContent = keys.length + (keys.length === 1 ? ' check' : ' checks');
     };
 
@@ -82,6 +96,8 @@ function initScanProfilePreview() {
     boxes.forEach((b) => b.addEventListener('change', () => {
         if (templateChecks[select.value] == null) render();
     }));
+
+    if (repoInput) repoInput.addEventListener('input', render);
 
     render();
 }

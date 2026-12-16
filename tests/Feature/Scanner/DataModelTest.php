@@ -34,4 +34,18 @@ class DataModelTest extends TestCase
         $this->assertSame(['header' => 'Strict-Transport-Security'], $finding->fresh()->detail);
         $this->assertTrue($scan->findings->contains($finding));
     }
+
+    public function test_repo_spec_defaults_username(): void
+    {
+        $site = Site::create(['name' => 'A', 'primary_url' => 'https://a.test', 'owner_email' => 'o@a.test']);
+        $this->assertNull($site->repoSpec());
+
+        $site->update(['repo_url' => 'https://github.com/a/b.git', 'repo_token' => 't']);
+        $spec = $site->repoSpec();
+        $this->assertSame('x-access-token', $spec->username);
+        $this->assertSame('t', $spec->token);
+        $this->assertNull($spec->branch);
+        $this->assertArrayNotHasKey('repo_token', $site->toArray());
+    }
 }
+

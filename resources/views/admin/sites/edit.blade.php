@@ -24,6 +24,10 @@
         $previewKeys = $template === \App\Scanner\Checks\ScanTemplate::CUSTOM
             ? ($enabled ?? array_keys($checkMeta))
             : \App\Scanner\Checks\ScanTemplate::checksFor($template);
+        $codeKeys = \App\Scanner\Checks\CheckCatalog::codeKeys();
+        $repoUrlValue = old('repo_url', $site->repo_url);
+        $showCodeNote = array_intersect($previewKeys, $codeKeys) !== [] && blank($repoUrlValue);
+        $inputCls = 'mt-1.5 block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-red-500 focus:ring-2 focus:ring-red-500/30';
     @endphp
     <div class="max-w-5xl">
         @if ($errors->any())
@@ -71,12 +75,50 @@
             </div>
 
             <div class="border-t border-zinc-800 pt-5">
+                <h2 class="mb-1 font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Source repository</h2>
+                <p class="mb-4 text-xs text-zinc-500">Needed for the Code checks. Token only for private repos.</p>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label class="block text-sm font-medium text-zinc-300" for="repo_url">Repository URL</label>
+                        <input id="repo_url" name="repo_url" type="url" data-repo-url placeholder="https://github.com/owner/repo.git"
+                               value="{{ $repoUrlValue }}" class="{{ $inputCls }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-zinc-300" for="repo_branch">Branch <span class="text-zinc-500">(optional)</span></label>
+                        <input id="repo_branch" name="repo_branch" value="{{ old('repo_branch', $site->repo_branch) }}" placeholder="default branch" class="{{ $inputCls }}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-zinc-300" for="repo_username">Username <span class="text-zinc-500">(optional)</span></label>
+                        <input id="repo_username" name="repo_username" value="{{ old('repo_username', $site->repo_username) }}" placeholder="x-access-token" autocomplete="off" class="{{ $inputCls }}">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-sm font-medium text-zinc-300" for="repo_token">Access token</label>
+                        <input id="repo_token" name="repo_token" type="password" value="" autocomplete="new-password"
+                               placeholder="{{ filled($site->repo_token) ? 'Leave blank to keep the saved token' : 'Only for private repositories' }}" class="{{ $inputCls }}">
+                        @if (filled($site->repo_token))
+                            <div class="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                                <span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-medium text-emerald-300 ring-1 ring-emerald-500/30">Token saved</span>
+                                <label class="inline-flex items-center gap-2 text-zinc-400">
+                                    <input type="checkbox" name="repo_token_remove" value="1"
+                                           class="h-4 w-4 rounded border-zinc-600 bg-zinc-950 text-red-600 focus:ring-red-500/40">
+                                    Remove saved token
+                                </label>
+                            </div>
+                        @endif
+                        <p class="mt-1.5 text-xs text-zinc-500">Changing the repository host without entering a new token removes the saved token.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-zinc-800 pt-5">
                 <h2 class="mb-4 font-display text-sm font-semibold uppercase tracking-wide text-zinc-100">Scan profile</h2>
 
                 <div class="grid gap-6 lg:grid-cols-5"
                      data-scan-profile
                      data-template-checks='@json($tplChecks)'
-                     data-check-meta='@json($checkMeta)'>
+                     data-check-meta='@json($checkMeta)'
+                     data-code-keys='@json($codeKeys)'>
 
                     {{-- Left: template + custom checks --}}
                     <div class="lg:col-span-3">
@@ -145,6 +187,7 @@
                                     @endif
                                 @endforeach
                             </ul>
+                            <p class="mt-3 rounded border border-amber-900/40 bg-amber-950/20 px-2.5 py-2 text-xs text-amber-200 {{ $showCodeNote ? '' : 'hidden' }}" data-code-note>Code checks are skipped until a source repository is set.</p>
                         </div>
                     </aside>
                 </div>

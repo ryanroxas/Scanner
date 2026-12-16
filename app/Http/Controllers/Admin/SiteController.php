@@ -84,9 +84,20 @@ class SiteController
             'scan_template' => ['required', Rule::in(ScanTemplate::keys())],
             'checks' => ['nullable', 'array'],
             'checks.*' => [Rule::in(CheckCatalog::keys())],
+            'repo_url' => ['nullable', 'url', 'max:500', 'starts_with:https://', function (string $attr, mixed $value, \Closure $fail): void {
+                $parts = parse_url((string) $value);
+                if ($parts === false || isset($parts['user']) || isset($parts['pass'])) {
+                    $fail('The repository URL must not contain credentials; use the token field.');
+                }
+            }],
+            'repo_branch' => ['nullable', 'string', 'regex:/^(?!-)(?!.*\.\.)[A-Za-z0-9._\/-]{1,200}$/'],
+            'repo_username' => ['nullable', 'string', 'max:100'],
+            'repo_token' => ['nullable', 'string', 'max:2000'],
+            'repo_token_remove' => ['nullable', 'boolean'],
         ]);
 
         $oldHost = $site->host();
+        $oldRepoHost = strtolower((string) parse_url((string) $site->repo_url, PHP_URL_HOST));
 
         $site->update([
             'name' => $data['name'],
@@ -99,6 +110,8 @@ class SiteController
         if ($site->host() !== $oldHost) {
             $site->forceFill(['verified_at' => null])->save();
         }
+
+        $this->updateRepository($site, $data, $oldRepoHost);
 
         $checks = $data['checks'] ?? [];
 
@@ -113,6 +126,36 @@ class SiteController
         ]);
 
         return redirect()->route('admin.sites.index')->with('status', "Saved changes to {$site->name}.");
+    }
+
+    /** @param array<string, mixed> $data */
+    private function updateRepository(Site $site, array $data, string $oldRepoHost): void
+    {
+        $url = trim((string) ($data['repo_url'] ?? ''));
+
+        if ($url === '') {
+            $site->forceFill([
+                'repo_url' => null, 'repo_branch' => null, 'repo_username' => null, 'repo_token' => null,
+            ])->save();
+
+            return;
+        }
+
+        $site->repo_url = $url;
+        $site->repo_branch = filled($data['repo_branch'] ?? null) ? $data['repo_branch'] : null;
+        $site->repo_username = filled($data['repo_username'] ?? null) ? $data['repo_username'] : null;
+
+        $newToken = (string) ($data['repo_token'] ?? '');
+        if (trim($newToken) !== '') {
+            $site->repo_token = $newToken;
+        } elseif (! empty($data['repo_token_remove'])) {
+            $site->repo_token = null;
+        } elseif (strtolower((string) parse_url($url, PHP_URL_HOST)) !== $oldRepoHost) {
+            // Never send a stored token to a different host.
+            $site->repo_token = null;
+        }
+
+        $site->save();
     }
 
     public function scan(Site $site): RedirectResponse

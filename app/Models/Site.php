@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Scanner\Code\RepoSpec;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,10 +19,13 @@ class Site extends Model
     /** DNS label the verification TXT record lives under. */
     public const VERIFICATION_PREFIX = '_rx-scanner';
 
-    protected $fillable = ['name', 'primary_url', 'owner_email'];
+    protected $fillable = ['name', 'primary_url', 'owner_email', 'repo_url', 'repo_branch', 'repo_username', 'repo_token'];
+
+    protected $hidden = ['repo_token'];
 
     protected $casts = [
         'verified_at' => 'datetime',
+        'repo_token' => 'encrypted',
     ];
 
     protected static function booted(): void
@@ -61,6 +65,21 @@ class Site extends Model
     public function expectedTxtValue(): string
     {
         return 'rx-verify='.$this->verification_token;
+    }
+
+    /** Source repository to scan, or null when none is configured. */
+    public function repoSpec(): ?RepoSpec
+    {
+        if (blank($this->repo_url)) {
+            return null;
+        }
+
+        return new RepoSpec(
+            url: $this->repo_url,
+            branch: filled($this->repo_branch) ? $this->repo_branch : null,
+            username: filled($this->repo_username) ? $this->repo_username : 'x-access-token',
+            token: filled($this->repo_token) ? $this->repo_token : null,
+        );
     }
 
     public function isVerified(): bool

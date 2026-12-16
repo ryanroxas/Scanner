@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SiteEditTest extends TestCase
@@ -182,4 +183,153 @@ class SiteEditTest extends TestCase
 
         $this->assertNull($site->settings->refresh()->enabled_checks);
     }
+
+    /** @return array<string, mixed> */
+    private function base(Site $site, array $extra = []): array
+    {
+        return array_merge([
+            'name' => $site->name,
+            'primary_url' => $site->primary_url,
+            'frequency' => 'weekly',
+            'scan_template' => 'custom',
+        ], $extra);
+    }
+
+    public function test_saves_repository_settings_and_encrypts_token(): void
+    {
+        $site = Site::factory()->create();
+
+        $this->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => 'https://github.com/acme/app.git',
+            'repo_branch' => 'main',
+            'repo_token' => 'ghp_secrettoken',
+        ]))->assertRedirect('/sites');
+
+        $this->assertNotSame('ghp_secrettoken', DB::table('sites')->where('id', $site->id)->value('repo_token'));
+        $site->refresh();
+        $this->assertSame('ghp_secrettoken', $site->repo_token);
+        $this->assertSame('https://github.com/acme/app.git', $site->repo_url);
+        $this->assertSame('main', $site->repo_branch);
+    }
+
+    public function test_blank_token_keeps_existing_token(): void
+    {
+        $site = Site::factory()->create(['repo_url' => 'https://github.com/acme/app.git', 'repo_token' => 'keepme']);
+
+        $this->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => 'https://github.com/acme/app.git',
+            'repo_token' => '',
+        ]))->assertRedirect('/sites');
+
+        $this->assertSame('keepme', $site->fresh()->repo_token);
+    }
+
+    public function test_remove_token_checkbox_clears_token(): void
+    {
+        $site = Site::factory()->create(['repo_url' => 'https://github.com/acme/app.git', 'repo_token' => 'gone']);
+
+        $this->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => 'https://github.com/acme/app.git',
+            'repo_token_remove' => '1',
+        ]))->assertRedirect('/sites');
+
+        $this->assertNull($site->fresh()->repo_token);
+    }
+
+    public function test_clearing_repo_url_clears_branch_username_and_token(): void
+    {
+        $site = Site::factory()->create([
+            'repo_url' => 'https://github.com/acme/app.git', 'repo_branch' => 'dev',
+            'repo_username' => 'bot', 'repo_token' => 'tok',
+        ]);
+
+        $this->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => '', 'repo_branch' => 'dev', 'repo_username' => 'bot',
+        ]))->assertRedirect('/sites');
+
+        $site->refresh();
+        $this->assertNull($site->repo_url);
+        $this->assertNull($site->repo_branch);
+        $this->assertNull($site->repo_username);
+        $this->assertNull($site->repo_token);
+    }
+
+    public function test_changing_repo_host_with_blank_token_clears_token(): void
+    {
+        $site = Site::factory()->create(['repo_url' => 'https://github.com/acme/app.git', 'repo_token' => 'oldtok']);
+
+        $this->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => 'https://gitlab.com/acme/app.git',
+        ]))->assertRedirect('/sites');
+
+        $site->refresh();
+        $this->assertSame('https://gitlab.com/acme/app.git', $site->repo_url);
+        $this->assertNull($site->repo_token);
+    }
+
+    public function test_changing_repo_host_with_new_token_stores_new_token(): void
+    {
+        $site = Site::factory()->create(['repo_url' => 'https://github.com/acme/app.git', 'repo_token' => 'oldtok']);
+
+        $this->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => 'https://gitlab.com/acme/app.git',
+            'repo_token' => 'newtok',
+        ]))->assertRedirect('/sites');
+
+        $this->assertSame('newtok', $site->fresh()->repo_token);
+    }
+
+    public function test_rejects_non_https_repo_url(): void
+    {
+        $site = Site::factory()->create();
+
+        foreach (['http://github.com/x/y.git', 'ssh://git@x/y', 'file:///etc', 'git@github.com:x/y.git'] as $url) {
+            $this->put("/sites/{$site->id}", $this->base($site, ['repo_url' => $url]))
+                ->assertSessionHasErrors('repo_url');
+        }
+        $this->assertNull($site->fresh()->repo_url);
+    }
+
+    public function test_rejects_repo_url_with_credentials(): void
+    {
+        $site = Site::factory()->create();
+
+        $this->put("/sites/{$site->id}", $this->base($site, ['repo_url' => 'https://u:tok@github.com/x.git']))
+            ->assertSessionHasErrors('repo_url');
+
+        $this->assertNull($site->fresh()->repo_url);
+        $this->assertNull($site->fresh()->repo_token);
+    }
+
+    public function test_rejects_unsafe_branch(): void
+    {
+        $site = Site::factory()->create();
+
+        foreach (['-upload-pack=x', 'a..b', 'main;rm'] as $branch) {
+            $this->put("/sites/{$site->id}", $this->base($site, [
+                'repo_url' => 'https://github.com/x/y.git', 'repo_branch' => $branch,
+            ]))->assertSessionHasErrors('repo_branch');
+        }
+    }
+
+    public function test_edit_page_never_renders_token(): void
+    {
+        $site = Site::factory()->create(['repo_url' => 'https://github.com/acme/app.git', 'repo_token' => 'ghp_supersecret123']);
+
+        $this->get("/sites/{$site->id}/edit")
+            ->assertOk()
+            ->assertDontSee('ghp_supersecret123')
+            ->assertSeeText('Source repository')
+            ->assertSeeText('Token saved');
+    }
+
+    public function test_preview_notes_code_checks_skipped_without_repo(): void
+    {
+        $site = Site::factory()->create();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'weekly', 'scan_template' => 'custom']);
+
+        $this->get("/sites/{$site->id}/edit")
+            ->assertSeeText('Code checks are skipped until a source repository is set.');
+    }
 }
+
