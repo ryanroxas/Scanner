@@ -7,6 +7,7 @@
 #   4. a scan's detail renders a finding           (app + sqlite work end to end)
 #   5. the /data volume survives app recreate      (persistence across `update`)
 #   6. git + trivy are installed in the queue-worker (repository code scanning)
+#   7. pcntl is loaded in the queue-worker        (enforces the job --timeout)
 # Runs anywhere Docker is available. No AWS.
 set -euo pipefail
 
@@ -146,5 +147,11 @@ case "$TRIVY_V" in
   Version:*) echo "ok: trivy $TRIVY_V" ;;
   *) echo "FAIL: unexpected trivy --version output '$TRIVY_V'"; exit 1 ;;
 esac
+
+echo "### 7. pcntl is loaded in the queue-worker"
+PCNTL="$("${COMPOSE[@]}" exec -T queue-worker php -r 'echo extension_loaded("pcntl") ? "yes" : "no";')" \
+  || { echo "FAIL: could not query PHP extensions in queue-worker"; exit 1; }
+[ "$PCNTL" = "yes" ] || { echo "FAIL: pcntl not loaded in queue-worker; the job --timeout would be ignored"; exit 1; }
+echo "ok: pcntl loaded"
 
 echo "### ALL COMPOSE SMOKE CHECKS PASSED"
