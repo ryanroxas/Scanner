@@ -321,16 +321,49 @@ class RepoScanTest extends TestCase
         $this->assertSame([], $resolved);
     }
 
-    public function test_audits_without_clone_attempt_behave_as_before(): void
+    public function test_audits_without_any_manifest_do_not_run(): void
     {
         $site = $this->site('standard');
 
-        $scan = $this->scan($site, $this->runner([...$this->codeChecks(), app(ComposerAuditCheck::class)]));
+        $scan = $this->scan($site, $this->runner([...$this->codeChecks(), app(ComposerAuditCheck::class), app(NpmAuditCheck::class)]));
 
         $this->assertSame(0, $this->cloner->calls);
         $this->assertSame('completed', $scan->status);
-        $this->assertContains('composer_audit', $scan->checks_run);
+        $this->assertNotContains('composer_audit', $scan->checks_run);
+        $this->assertNotContains('npm_audit', $scan->checks_run);
         $this->assertSame(0, $scan->findings()->count());
+    }
+
+    public function test_audits_with_a_staged_manifest_still_run_without_a_clone(): void
+    {
+        $site = $this->site('standard');
+        File::ensureDirectoryExists($this->manifests.'/'.$site->id);
+        file_put_contents($this->manifests.'/'.$site->id.'/composer.lock', json_encode(['packages' => []]));
+
+        $scan = $this->scan($site, $this->runner([app(ComposerAuditCheck::class)]));
+
+        $this->assertContains('composer_audit', $scan->checks_run);
+    }
+
+    public function test_switching_to_a_template_without_code_checks_does_not_resolve_dependency_findings(): void
+    {
+        $this->seedOrmAdvisory();
+        $this->cloner->files['composer.lock'] = json_encode([
+            'packages' => [['name' => 'acme/orm', 'version' => '1.2.0']],
+        ]);
+        $site = $this->site('full');
+        $checks = [...$this->codeChecks(), app(ComposerAuditCheck::class), app(NpmAuditCheck::class)];
+
+        $first = $this->scan($site, $this->runner($checks));
+        $this->assertTrue($first->findings()->where('check_key', 'composer_audit')->exists());
+
+        $site->settings->update(['scan_template' => 'standard']);
+        $second = $this->scan($site->fresh(), $this->runner($checks));
+
+        $this->assertSame(1, $this->cloner->calls);
+        $this->assertNotContains('composer_audit', $second->checks_run);
+        $resolved = array_column((new ReportBuilder)->build($second)->resolvedFindings, 'title');
+        $this->assertSame([], array_filter($resolved, fn ($t) => str_contains($t, 'acme/orm')));
     }
 
     public function test_clone_failing_with_invalid_argument_yields_error_findings(): void

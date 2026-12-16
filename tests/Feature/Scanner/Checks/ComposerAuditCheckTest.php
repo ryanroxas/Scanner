@@ -116,4 +116,33 @@ class ComposerAuditCheckTest extends TestCase
 
         $this->assertSame([], $check->run(new SiteTarget(7, 'https://shop.test')));
     }
+
+    public function test_does_not_apply_without_a_manifest_and_reads_the_manifest_once_per_target(): void
+    {
+        $provider = new class implements ManifestProvider
+        {
+            public int $calls = 0;
+
+            public ?Manifest $manifest = null;
+
+            public function manifestFor(SiteTarget $target): ?Manifest
+            {
+                $this->calls++;
+
+                return $this->manifest;
+            }
+        };
+        $check = new ComposerAuditCheck($provider, new AdvisoryRepository, $this->matcher());
+
+        $none = new SiteTarget(7, 'https://shop.test');
+        $this->assertFalse($check->appliesTo($none));
+        $this->assertSame([], $check->run($none));
+        $this->assertSame(1, $provider->calls);
+
+        $provider->manifest = new Manifest([]);
+        $some = new SiteTarget(7, 'https://shop.test');
+        $this->assertTrue($check->appliesTo($some));
+        $check->run($some);
+        $this->assertSame(2, $provider->calls);
+    }
 }

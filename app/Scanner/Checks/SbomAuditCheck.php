@@ -7,6 +7,7 @@ namespace App\Scanner\Checks;
 use App\Scanner\Advisories\AdvisoryRepository;
 use App\Scanner\Contracts\Check;
 use App\Scanner\FindingData;
+use App\Scanner\Sbom\Manifest;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Severity;
 use App\Scanner\SiteTarget;
@@ -15,11 +16,22 @@ use App\Scanner\Versions\VersionMatcher;
 
 abstract class SbomAuditCheck implements Check
 {
+    /**
+     * Manifest per scan target, so appliesTo() and run() parse the lockfiles once.
+     *
+     * Values are wrapped in a one-element array: WeakMap treats a null value as absent.
+     *
+     * @var \WeakMap<SiteTarget, array{0: Manifest|null}>
+     */
+    private \WeakMap $memo;
+
     public function __construct(
         protected ManifestProvider $manifests,
         protected AdvisoryRepository $advisories,
         protected VersionMatcher $matcher,
-    ) {}
+    ) {
+        $this->memo = new \WeakMap;
+    }
 
     abstract public function key(): string;
 
@@ -27,10 +39,11 @@ abstract class SbomAuditCheck implements Check
 
     public function appliesTo(SiteTarget $target): bool
     {
-        // Always applicable in principle. A store with no manifest is handled
-        // as a clean no-op inside run() (no findings) rather than skipped here,
-        // so the check is never the reason a real vulnerability goes unlooked.
-        return true;
+        // With no manifest to read (no lockfile in a clone, nothing staged) the
+        // audit did not run. Reporting it as run with zero findings would let the
+        // report diff mark earlier dependency findings as "resolved" -- e.g. after
+        // switching from a template that clones the repository to one that doesn't.
+        return $this->manifest($target) !== null;
     }
 
     /**
@@ -38,7 +51,7 @@ abstract class SbomAuditCheck implements Check
      */
     public function run(SiteTarget $target): array
     {
-        $manifest = $this->manifests->manifestFor($target);
+        $manifest = $this->manifest($target);
         if ($manifest === null) {
             return [];
         }
@@ -72,6 +85,15 @@ abstract class SbomAuditCheck implements Check
         }
 
         return $findings;
+    }
+
+    private function manifest(SiteTarget $target): ?Manifest
+    {
+        if (! $this->memo->offsetExists($target)) {
+            $this->memo[$target] = [$this->manifests->manifestFor($target)];
+        }
+
+        return $this->memo[$target][0];
     }
 
     private function severityOf(?string $severity): Severity
