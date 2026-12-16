@@ -35,6 +35,9 @@ final class CheckCatalog
         'dns_caa' => ['label' => 'DNS CAA record', 'group' => 'DNS', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
         'composer_audit' => ['label' => 'Composer dependency advisories', 'group' => 'Dependencies', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
         'npm_audit' => ['label' => 'npm dependency advisories', 'group' => 'Dependencies', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
+        'code_dependencies' => ['label' => 'Vulnerable dependencies (repository)', 'group' => 'Code', 'type' => self::PASSIVE, 'category' => CheckCategory::CODE],
+        'code_secrets' => ['label' => 'Committed secrets', 'group' => 'Code', 'type' => self::PASSIVE, 'category' => CheckCategory::CODE],
+        'code_misconfig' => ['label' => 'IaC / Dockerfile misconfiguration', 'group' => 'Code', 'type' => self::PASSIVE, 'category' => CheckCategory::CODE],
         'payment_page' => ['label' => 'Payment / checkout page hardening', 'group' => 'Content', 'type' => self::PASSIVE, 'category' => CheckCategory::SECURITY],
         'open_redirect' => ['label' => 'Open redirect probe', 'group' => 'Active probes', 'type' => self::ACTIVE, 'category' => CheckCategory::SECURITY],
         'reflected_xss' => ['label' => 'Reflected-XSS marker probe', 'group' => 'Active probes', 'type' => self::ACTIVE, 'category' => CheckCategory::SECURITY],
@@ -119,6 +122,12 @@ final class CheckCatalog
         return self::keysForCategory(CheckCategory::SECURITY);
     }
 
+    /** @return string[] repository code-scanning check keys */
+    public static function codeKeys(): array
+    {
+        return self::keysForCategory(CheckCategory::CODE);
+    }
+
     /** @return string[] passive security check keys */
     public static function passiveSecurityKeys(): array
     {
@@ -128,10 +137,10 @@ final class CheckCatalog
         ));
     }
 
-    /** @return string[] all non-security (site-health) check keys */
+    /** @return string[] all non-security, non-code (site-health) check keys */
     public static function healthKeys(): array
     {
-        return array_keys(array_filter(self::CHECKS, fn ($m) => $m['category'] !== CheckCategory::SECURITY));
+        return array_keys(array_filter(self::CHECKS, fn ($m) => ! in_array($m['category'], [CheckCategory::SECURITY, CheckCategory::CODE], true)));
     }
 
     /**

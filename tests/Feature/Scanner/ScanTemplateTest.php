@@ -6,6 +6,8 @@ namespace Tests\Feature\Scanner;
 
 use App\Models\SiteScanSetting;
 use App\Scanner\Checks\CheckCatalog;
+use App\Scanner\Checks\CheckCategory;
+use App\Scanner\Checks\ScanTemplate;
 use Tests\TestCase;
 
 class ScanTemplateTest extends TestCase
@@ -71,5 +73,47 @@ class ScanTemplateTest extends TestCase
 
         $all = new SiteScanSetting(['scan_template' => 'custom', 'enabled_checks' => null]);
         $this->assertTrue($all->runsCheck('anything')); // null custom = all
+    }
+
+    public function test_full_includes_security_and_code_checks(): void
+    {
+        $keys = ScanTemplate::checksFor('full');
+
+        $this->assertContains('tls_config', $keys);
+        $this->assertContains('code_secrets', $keys);
+        $this->assertEqualsCanonicalizing(array_merge(CheckCatalog::securityKeys(), CheckCatalog::codeKeys()), $keys);
+    }
+
+    public function test_health_excludes_code_checks(): void
+    {
+        $keys = ScanTemplate::checksFor('health');
+
+        $this->assertSame([], array_intersect(CheckCatalog::codeKeys(), $keys));
+        $this->assertContains('seo_title', $keys);
+    }
+
+    public function test_code_template_runs_code_checks_and_sbom_audits(): void
+    {
+        $this->assertEqualsCanonicalizing(
+            ['code_dependencies', 'code_secrets', 'code_misconfig', 'composer_audit', 'npm_audit'],
+            ScanTemplate::checksFor('code'),
+        );
+    }
+
+    public function test_standard_and_lite_do_not_include_code_checks(): void
+    {
+        foreach (['standard', 'lite'] as $template) {
+            $this->assertSame([], array_intersect(CheckCatalog::codeKeys(), ScanTemplate::checksFor($template)));
+        }
+    }
+
+    public function test_everything_includes_code_checks(): void
+    {
+        $this->assertSame([], array_diff(CheckCatalog::codeKeys(), ScanTemplate::checksFor('everything')));
+    }
+
+    public function test_code_category_follows_security(): void
+    {
+        $this->assertSame('code', CheckCategory::keys()[1]);
     }
 }

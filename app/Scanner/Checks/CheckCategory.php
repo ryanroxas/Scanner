@@ -13,6 +13,8 @@ final class CheckCategory
 {
     public const SECURITY = 'security';
 
+    public const CODE = 'code';
+
     public const PERFORMANCE = 'performance';
 
     public const SEO = 'seo';
@@ -28,6 +30,7 @@ final class CheckCategory
      */
     private const META = [
         self::SECURITY => ['label' => 'Security', 'blurb' => 'Vulnerabilities, exposure and transport hardening.', 'accent' => '#ef4444'],
+        self::CODE => ['label' => 'Code', 'blurb' => "Dependencies, secrets and misconfiguration in the site's repository.", 'accent' => '#f43f5e'],
         self::PERFORMANCE => ['label' => 'Performance', 'blurb' => 'Speed, caching, compression and page weight.', 'accent' => '#f59e0b'],
         self::SEO => ['label' => 'SEO', 'blurb' => 'Discoverability, indexing and social metadata.', 'accent' => '#0ea5e9'],
         self::ACCESSIBILITY => ['label' => 'Accessibility', 'blurb' => 'Barriers for assistive technology and keyboard users.', 'accent' => '#8b5cf6'],

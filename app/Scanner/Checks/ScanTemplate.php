@@ -43,6 +43,11 @@ final class ScanTemplate
             'description' => 'Software composition only — Composer and npm advisory checks.',
             'active' => false,
         ],
+        'code' => [
+            'label' => 'Code',
+            'description' => 'Repository only — Trivy dependencies, secrets and misconfiguration, plus Composer/npm advisories. Needs a source repository.',
+            'active' => false,
+        ],
         'seo' => [
             'label' => 'SEO',
             'description' => 'Discoverability only — title, meta description, canonical, social tags, indexability and sitemap.',
@@ -103,8 +108,9 @@ final class ScanTemplate
         return match ($key) {
             'lite' => ['tls_config', 'security_headers', 'cookie_flags', 'mixed_content', 'server_banner', 'security_txt'],
             'standard' => CheckCatalog::passiveSecurityKeys(),
-            'full' => CheckCatalog::securityKeys(),
+            'full' => array_merge(CheckCatalog::securityKeys(), CheckCatalog::codeKeys()),
             'dependencies' => ['composer_audit', 'npm_audit'],
+            'code' => [...CheckCatalog::codeKeys(), 'composer_audit', 'npm_audit'],
             'seo' => CheckCatalog::keysForCategory(CheckCategory::SEO),
             'accessibility' => CheckCatalog::keysForCategory(CheckCategory::ACCESSIBILITY),
             'performance' => CheckCatalog::keysForCategory(CheckCategory::PERFORMANCE),
