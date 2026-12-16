@@ -62,6 +62,7 @@ use App\Scanner\Sbom\ComposerLockParser;
 use App\Scanner\Sbom\FilesystemManifestProvider;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Sbom\PackageLockParser;
+use App\Scanner\Sbom\RepoManifestProvider;
 use App\Scanner\Scheduling\OutboundRateLimiter;
 use App\Scanner\Tls\CertificateFetcher;
 use App\Scanner\Tls\SocketCertificateFetcher;
@@ -131,7 +132,7 @@ class ScannerServiceProvider extends ServiceProvider
         $this->app->tag(self::CHECKS, 'scanner.checks');
 
         $this->app->bind(ScanRunner::class, function ($app) {
-            return new ScanRunner($app->tagged('scanner.checks'));
+            return new ScanRunner($app->tagged('scanner.checks'), $app->make(RepoWorkspaceManager::class));
         });
 
         // Advisory ingest.
@@ -139,10 +140,16 @@ class ScannerServiceProvider extends ServiceProvider
         $this->app->tag([OsvSource::class], 'scanner.advisory_sources');
 
         // SBOM manifest source.
-        $this->app->bind(ManifestProvider::class, fn () => new FilesystemManifestProvider(
+        // A scan with a repository clone reads the clone's root lockfiles; otherwise
+        // (or when the clone has none) the staged per-site manifest is used.
+        $this->app->bind(ManifestProvider::class, fn () => new RepoManifestProvider(
+            new FilesystemManifestProvider(
+                new ComposerLockParser,
+                new PackageLockParser,
+                config('scanner.manifest_path'),
+            ),
             new ComposerLockParser,
             new PackageLockParser,
-            config('scanner.manifest_path'),
         ));
 
         // Repository code scanning: clone layer.
