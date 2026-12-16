@@ -8,6 +8,7 @@ use App\Models\Advisory;
 use App\Models\Finding;
 use App\Models\Scan;
 use App\Scanner\Checks\CheckCatalog;
+use App\Scanner\Checks\ScanTemplate;
 use App\Scanner\Severity;
 use Illuminate\Support\Carbon;
 
@@ -94,10 +95,12 @@ class ReportBuilder
     public const CODE_SKIPPED_NOTE = 'Code checks skipped: no repository configured';
 
     /**
-     * Notes on checks the site's profile selects that could not run. A profile
-     * with code checks but no repository runs none of them; without a note the
-     * report would read as "all clear". Sites with no profile row (legacy) are
-     * not flagged.
+     * Notes on code checks the site explicitly asked for but that could not run
+     * for want of a repository: template 'code', or 'custom' with a code key in
+     * enabled_checks. Full/Everything (and custom with nothing selected, i.e.
+     * "run everything") treat code checks as opportunistic -- they run only when
+     * a repository is set -- so they get no note and can still be all clear.
+     * Sites with no profile row (legacy) are not flagged either.
      *
      * @return string[]
      */
@@ -110,8 +113,12 @@ class ReportBuilder
         }
 
         $codeKeys = CheckCatalog::codeKeys();
-        $selected = $profile->effectiveCheckKeys() ?? CheckCatalog::keys();
-        if (array_intersect($selected, $codeKeys) === []) {
+        $explicit = match (true) {
+            $profile->scan_template === 'code' => true,
+            ScanTemplate::isCustom($profile->scan_template) => array_intersect((array) ($profile->enabled_checks ?? []), $codeKeys) !== [],
+            default => false,
+        };
+        if (! $explicit) {
             return [];
         }
 

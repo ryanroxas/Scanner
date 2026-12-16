@@ -174,4 +174,32 @@ class ReportBuilderTest extends TestCase
         $this->assertSame([], $data->notes);
         $this->assertTrue($data->isClean);
     }
+
+    public function test_opportunistic_profiles_without_repository_stay_clean_with_no_note(): void
+    {
+        foreach (['full', 'everything'] as $template) {
+            $site = Site::create(['name' => $template, 'primary_url' => "https://{$template}.test"]);
+            $site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => $template]);
+            $data = (new ReportBuilder)->build($this->scanWithChecks($site->fresh(), ['tls_config']));
+
+            $this->assertSame([], $data->notes, $template);
+            $this->assertTrue($data->isClean, $template);
+        }
+
+        $site = Site::create(['name' => 'custom-all', 'primary_url' => 'https://custom-all.test']);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'custom', 'enabled_checks' => null]);
+        $data = (new ReportBuilder)->build($this->scanWithChecks($site->fresh(), ['tls_config']));
+        $this->assertSame([], $data->notes);
+        $this->assertTrue($data->isClean);
+    }
+
+    public function test_custom_profile_with_an_explicit_code_check_and_no_repository_notes_skipped_checks(): void
+    {
+        $site = $this->site();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'custom', 'enabled_checks' => ['tls_config', 'code_secrets']]);
+        $data = (new ReportBuilder)->build($this->scanWithChecks($site->fresh(), ['tls_config']));
+
+        $this->assertSame([ReportBuilder::CODE_SKIPPED_NOTE], $data->notes);
+        $this->assertFalse($data->isClean);
+    }
 }
