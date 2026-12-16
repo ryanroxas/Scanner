@@ -27,6 +27,13 @@ class ScanSiteJob implements ShouldQueue
      */
     public int $timeout;
 
+    /**
+     * A timed-out attempt goes straight to failed() (a failed scan is recorded
+     * and reported) instead of being retried, so a scan that hangs is not
+     * re-run up to $tries times on top of its abandoned "running" row.
+     */
+    public bool $failOnTimeout = true;
+
     public function __construct(
         public Site $site,
         public string $trigger = 'scheduled',

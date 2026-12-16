@@ -83,4 +83,11 @@ class ScanSiteJobTest extends TestCase
         config(['scanner.scan_lock_seconds' => 1200]);
         $this->assertSame(1200, (new ScanSiteJob($site))->timeout);
     }
+
+    public function test_timed_out_attempt_fails_instead_of_retrying(): void
+    {
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+
+        $this->assertTrue((new ScanSiteJob($site))->failOnTimeout);
+    }
 }
