@@ -331,5 +331,21 @@ class SiteEditTest extends TestCase
         $this->get("/sites/{$site->id}/edit")
             ->assertSeeText('Code checks are skipped until a source repository is set.');
     }
-}
 
+    public function test_failed_submit_does_not_flash_or_render_the_token(): void
+    {
+        $site = Site::factory()->create();
+
+        $response = $this->from("/sites/{$site->id}/edit")->put("/sites/{$site->id}", $this->base($site, [
+            'repo_url' => 'https://github.com/x/y.git',
+            'repo_branch' => '-bad',
+            'repo_token' => 'ghp_flashedsecret',
+        ]));
+
+        $response->assertSessionHasErrors('repo_branch');
+        $this->assertNull(session()->getOldInput('repo_token'));
+        $this->assertStringNotContainsString('ghp_flashedsecret', json_encode(session()->all()));
+
+        $this->get("/sites/{$site->id}/edit")->assertOk()->assertDontSee('ghp_flashedsecret');
+    }
+}

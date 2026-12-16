@@ -48,4 +48,3 @@ class DataModelTest extends TestCase
         $this->assertArrayNotHasKey('repo_token', $site->toArray());
     }
 }
-
