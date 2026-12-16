@@ -28,6 +28,15 @@ return [
     // overlap lock so a hard worker death can never wedge a site permanently.
     'scan_lock_seconds' => (int) env('SCANNER_SCAN_LOCK_SECONDS', 600),
 
+    // Source-repository code scanning: shallow clones live in one directory per
+    // scan id under workspace_path and are swept once older than scan_lock_seconds.
+    'repo' => [
+        'workspace_path' => env('SCANNER_REPO_WORKSPACE_PATH', storage_path('app/repo-workspaces')),
+        'clone_timeout' => (int) env('SCANNER_REPO_CLONE_TIMEOUT', 120),
+        'max_mb' => (int) env('SCANNER_REPO_MAX_MB', 500),
+        'git_binary' => env('SCANNER_REPO_GIT_BINARY', 'git'),
+    ],
+
     // Outbound request throttle (per target host).
     'rate_limit' => [
         'per_host_per_minute' => (int) env('SCANNER_RATE_LIMIT_PER_HOST', 120),

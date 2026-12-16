@@ -45,6 +45,10 @@ use App\Scanner\Checks\Performance\RenderBlockingCheck;
 use App\Scanner\Checks\ServerBannerCheck;
 use App\Scanner\Checks\SubresourceIntegrityCheck;
 use App\Scanner\Checks\TlsConfigCheck;
+use App\Scanner\Code\GitCommandBuilder;
+use App\Scanner\Code\GitRepoCloner;
+use App\Scanner\Code\RepoCloner;
+use App\Scanner\Code\RepoWorkspaceManager;
 use App\Scanner\Dns\DnsResolver;
 use App\Scanner\Dns\SystemDnsResolver;
 use App\Scanner\Reporting\ScanCompleted;
@@ -131,6 +135,18 @@ class ScannerServiceProvider extends ServiceProvider
             new ComposerLockParser,
             new PackageLockParser,
             config('scanner.manifest_path'),
+        ));
+
+        // Repository code scanning: clone layer.
+        $this->app->bind(RepoCloner::class, fn () => new GitRepoCloner(
+            new GitCommandBuilder((string) config('scanner.repo.git_binary')),
+            (int) config('scanner.repo.clone_timeout'),
+        ));
+        $this->app->bind(RepoWorkspaceManager::class, fn ($app) => new RepoWorkspaceManager(
+            $app->make(RepoCloner::class),
+            (string) config('scanner.repo.workspace_path'),
+            (int) config('scanner.repo.max_mb'),
+            (int) config('scanner.scan_lock_seconds'),
         ));
 
         // Outbound throttle: inject the rate limiter into the Prober used by checks.
