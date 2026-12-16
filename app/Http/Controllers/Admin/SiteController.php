@@ -13,6 +13,7 @@ use App\Scanner\Verification\SiteVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SiteController
@@ -96,6 +97,14 @@ class SiteController
             'repo_token_remove' => ['nullable', 'boolean'],
         ]);
 
+        // A profile that runs nothing but code checks does nothing without a
+        // repository, and would otherwise produce an "all clear" report.
+        if (trim((string) ($data['repo_url'] ?? '')) === '' && $this->onlyCodeChecks($data)) {
+            throw ValidationException::withMessages([
+                'repo_url' => 'This scan profile only runs repository code checks; set a repository URL or choose another template.',
+            ]);
+        }
+
         $oldHost = $site->host();
         $oldRepoHost = strtolower((string) parse_url((string) $site->repo_url, PHP_URL_HOST));
 
@@ -126,6 +135,20 @@ class SiteController
         ]);
 
         return redirect()->route('admin.sites.index')->with('status', "Saved changes to {$site->name}.");
+    }
+
+    /** @param array<string, mixed> $data */
+    private function onlyCodeChecks(array $data): bool
+    {
+        if ($data['scan_template'] === 'code') {
+            return true;
+        }
+
+        $checks = $data['checks'] ?? [];
+
+        return $data['scan_template'] === ScanTemplate::CUSTOM
+            && $checks !== []
+            && array_diff($checks, CheckCatalog::codeKeys()) === [];
     }
 
     /** @param array<string, mixed> $data */

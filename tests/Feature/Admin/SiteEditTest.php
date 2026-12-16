@@ -348,4 +348,42 @@ class SiteEditTest extends TestCase
 
         $this->get("/sites/{$site->id}/edit")->assertOk()->assertDontSee('ghp_flashedsecret');
     }
+
+    public function test_code_template_requires_a_repository(): void
+    {
+        $site = Site::factory()->create();
+
+        $this->put("/sites/{$site->id}", $this->base($site, ['scan_template' => 'code', 'repo_url' => '']))
+            ->assertSessionHasErrors(['repo_url' => 'This scan profile only runs repository code checks; set a repository URL or choose another template.']);
+
+        $this->assertNotSame('code', $site->fresh()->settings?->scan_template);
+    }
+
+    public function test_custom_selection_of_only_code_checks_requires_a_repository(): void
+    {
+        $site = Site::factory()->create();
+
+        $this->put("/sites/{$site->id}", $this->base($site, ['checks' => ['code_secrets', 'code_misconfig']]))
+            ->assertSessionHasErrors('repo_url');
+    }
+
+    public function test_code_only_profiles_save_when_a_repository_is_set(): void
+    {
+        $site = Site::factory()->create();
+
+        $this->put("/sites/{$site->id}", $this->base($site, ['scan_template' => 'code', 'repo_url' => 'https://github.com/acme/app.git']))
+            ->assertSessionHasNoErrors();
+        $this->put("/sites/{$site->id}", $this->base($site, ['checks' => ['code_secrets'], 'repo_url' => 'https://github.com/acme/app.git']))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_custom_selection_mixing_code_and_web_checks_does_not_require_a_repository(): void
+    {
+        $site = Site::factory()->create();
+
+        $this->put("/sites/{$site->id}", $this->base($site, ['checks' => ['code_secrets', 'security_headers']]))
+            ->assertSessionHasNoErrors();
+        $this->put("/sites/{$site->id}", $this->base($site, ['scan_template' => 'full']))
+            ->assertSessionHasNoErrors();
+    }
 }
