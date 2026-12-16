@@ -29,4 +29,15 @@ class ScheduleRegistrationTest extends TestCase
         $this->assertNotNull($sync, 'scanner:advisory-sync should be scheduled');
         $this->assertSame('0 0 * * *', $sync->expression);
     }
+
+    public function test_trivy_db_update_scheduled_daily(): void
+    {
+        $this->artisan('schedule:list')->assertSuccessful();
+
+        $update = collect(app(Schedule::class)->events())->first(
+            fn ($e) => str_contains((string) $e->command, 'scanner:trivy-db-update'),
+        );
+        $this->assertNotNull($update, 'scanner:trivy-db-update should be scheduled');
+        $this->assertSame('0 0 * * *', $update->expression);
+    }
 }

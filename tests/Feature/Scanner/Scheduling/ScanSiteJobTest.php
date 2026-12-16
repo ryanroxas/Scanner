@@ -69,7 +69,18 @@ class ScanSiteJobTest extends TestCase
         $middleware = (new ScanSiteJob($site, 'scheduled'))->middleware()[0];
 
         $this->assertInstanceOf(WithoutOverlapping::class, $middleware);
-        $this->assertSame(600, $middleware->expiresAfter);   // config default
+        $this->assertSame(900, $middleware->expiresAfter);   // config default
         $this->assertSame(60, $middleware->releaseAfter);     // == $backoff, so overlaps wait-and-retry
+    }
+
+    public function test_job_timeout_matches_scan_lock(): void
+    {
+        $site = Site::create(['name' => 'Shop', 'primary_url' => 'https://shop.test']);
+
+        $this->assertSame(900, config('scanner.scan_lock_seconds'));   // config default
+        $this->assertSame(900, (new ScanSiteJob($site))->timeout);
+
+        config(['scanner.scan_lock_seconds' => 1200]);
+        $this->assertSame(1200, (new ScanSiteJob($site))->timeout);
     }
 }

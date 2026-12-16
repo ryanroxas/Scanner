@@ -21,10 +21,14 @@ class ScanSiteJob implements ShouldQueue
 
     public int $backoff = 60;
 
+    /** Worker kill timeout; equals the overlap lock so a hung scan is killed by the time its lock expires. */
+    public int $timeout;
+
     public function __construct(
         public Site $site,
         public string $trigger = 'scheduled',
     ) {
+        $this->timeout = (int) config('scanner.scan_lock_seconds', 900);
         $this->onQueue('scans');
     }
 
@@ -35,7 +39,7 @@ class ScanSiteJob implements ShouldQueue
     {
         return [
             (new WithoutOverlapping((string) $this->site->id))
-                ->expireAfter((int) config('scanner.scan_lock_seconds', 600))
+                ->expireAfter((int) config('scanner.scan_lock_seconds', 900))
                 ->releaseAfter($this->backoff),
         ];
     }

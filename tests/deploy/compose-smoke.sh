@@ -6,6 +6,7 @@
 #   3. POST create-site redirects to https       (trustProxies / X-Forwarded-Proto)
 #   4. a scan's detail renders a finding           (app + sqlite work end to end)
 #   5. the /data volume survives app recreate      (persistence across `update`)
+#   6. git + trivy are installed in the queue-worker (repository code scanning)
 # Runs anywhere Docker is available. No AWS.
 set -euo pipefail
 
@@ -136,5 +137,14 @@ if [ -z "$ready" ]; then
   exit 1
 fi
 echo "ok: data persisted across full-stack recreate"
+
+echo "### 6. git + trivy are installed in the queue-worker"
+GIT_V="$("${COMPOSE[@]}" exec -T queue-worker git --version)" || { echo "FAIL: git missing in queue-worker"; exit 1; }
+echo "ok: $GIT_V"
+TRIVY_V="$("${COMPOSE[@]}" exec -T queue-worker trivy --version | head -1)" || { echo "FAIL: trivy missing in queue-worker"; exit 1; }
+case "$TRIVY_V" in
+  Version:*) echo "ok: trivy $TRIVY_V" ;;
+  *) echo "FAIL: unexpected trivy --version output '$TRIVY_V'"; exit 1 ;;
+esac
 
 echo "### ALL COMPOSE SMOKE CHECKS PASSED"

@@ -26,7 +26,7 @@ return [
 
     // Upper bound (seconds) on a single scan's wall-clock; bounds the per-site
     // overlap lock so a hard worker death can never wedge a site permanently.
-    'scan_lock_seconds' => (int) env('SCANNER_SCAN_LOCK_SECONDS', 600),
+    'scan_lock_seconds' => (int) env('SCANNER_SCAN_LOCK_SECONDS', 900),
 
     // Source-repository code scanning: shallow clones live in one directory per
     // scan id under workspace_path and are swept once older than scan_lock_seconds.
