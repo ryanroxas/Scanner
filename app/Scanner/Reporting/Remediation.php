@@ -16,6 +16,11 @@ class Remediation
      */
     private const COULD_NOT_RUN = 'This check could not complete; verify the store is reachable and re-run the scan.';
 
+    /** Title prefix ScanRunner gives the Error finding for a failed repository clone. */
+    private const REPO_UNREACHABLE_TITLE = 'Repository could not be cloned';
+
+    private const REPO_UNREACHABLE = 'The repository could not be cloned. Check the repository URL, branch and access token; the token may have expired or lack read access.';
+
     /** @var array<string,string> */
     private const MAP = [
         'security_headers' => 'Add the missing security response headers (e.g. Content-Security-Policy, X-Content-Type-Options, X-Frame-Options).',
@@ -24,6 +29,9 @@ class Remediation
         'tls_config' => 'Renew or repair the TLS certificate and disable weak protocols and ciphers.',
         'composer_audit' => 'Upgrade the affected PHP (Composer) package to a fixed version.',
         'npm_audit' => 'Upgrade the affected JavaScript (npm) package to a fixed version.',
+        'code_dependencies' => 'Upgrade the affected package to the fixed version shown (or later) in the repository\'s lockfile and redeploy; if there is no fix yet, replace or remove the dependency.',
+        'code_secrets' => 'Rotate or revoke the exposed secret first, then remove it from the repository and its history (e.g. git filter-repo); deleting the file alone leaves it in earlier commits.',
+        'code_misconfig' => 'Apply the resolution shown for this rule to the flagged file and commit the change.',
         'scan' => 'The scan could not complete; verify the store is reachable and re-run it.',
         'payment_script_inventory' => 'Review each third-party script loaded on the payment page and confirm it is authorized and necessary (PCI DSS 6.4.3).',
         'payment_script_sri' => 'Add a Subresource Integrity (integrity=) attribute to the payment-page script, or self-host it.',
@@ -60,7 +68,11 @@ class Remediation
     public static function forFinding(Finding $finding): string
     {
         if ($finding->severity === Severity::Error) {
-            return self::COULD_NOT_RUN;
+            // The title is the only persisted trace of the failure kind (the
+            // identity is hashed into the fingerprint).
+            return str_starts_with((string) $finding->title, self::REPO_UNREACHABLE_TITLE)
+                ? self::REPO_UNREACHABLE
+                : self::COULD_NOT_RUN;
         }
 
         return self::for($finding->check_key);

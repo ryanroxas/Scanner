@@ -224,6 +224,60 @@ class ScanPagesTest extends TestCase
             ->assertSeeText('Empty Site');
     }
 
+    public function test_show_renders_repo_unreachable_remediation_and_the_error(): void
+    {
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
+        Finding::factory()->create([
+            'scan_id' => $scan->id,
+            'site_id' => $site->id,
+            'check_key' => 'code_secrets',
+            'severity' => Severity::Error,
+            'title' => 'Repository could not be cloned — code_secrets could not run',
+            'detail' => ['error' => 'Repository clone failed: <b>Authentication failed</b>'],
+        ]);
+
+        $this->get("/scans/{$scan->public_id}")
+            ->assertOk()
+            ->assertSeeText('Check the repository URL, branch and access token')
+            ->assertDontSeeText('verify the store is reachable')
+            ->assertSee('Repository clone failed: &lt;b&gt;Authentication failed&lt;/b&gt;', false);
+    }
+
+    public function test_show_renders_code_finding_location_fix_and_link_escaped(): void
+    {
+        $site = Site::factory()->create();
+        $scan = Scan::factory()->create(['site_id' => $site->id]);
+        Finding::factory()->create([
+            'scan_id' => $scan->id, 'site_id' => $site->id, 'check_key' => 'code_dependencies', 'severity' => Severity::High,
+            'title' => 'Vulnerable dependency: acme/orm 1.2.0 (CVE-2024-1)',
+            'detail' => ['target' => 'composer.lock', 'package' => 'acme/orm', 'installed_version' => '1.2.0',
+                'fixed_version' => '1.5.0', 'vulnerability_id' => 'CVE-2024-1', 'primary_url' => 'https://avd.example/CVE-2024-1'],
+        ]);
+        Finding::factory()->create([
+            'scan_id' => $scan->id, 'site_id' => $site->id, 'check_key' => 'code_secrets', 'severity' => Severity::Critical,
+            'title' => 'Secret committed: AWS key',
+            'detail' => ['file' => 'config/<x>.php', 'line' => 12, 'rule_id' => 'aws', 'category' => 'AWS', 'redacted' => 'AKIA…'],
+        ]);
+        Finding::factory()->create([
+            'scan_id' => $scan->id, 'site_id' => $site->id, 'check_key' => 'code_misconfig', 'severity' => Severity::Medium,
+            'title' => 'Misconfiguration: root user (DS002) in Dockerfile',
+            'detail' => ['file' => 'Dockerfile', 'line' => null, 'id' => 'DS002', 'title' => 'root user',
+                'resolution' => 'Add a USER instruction', 'primary_url' => 'javascript:alert(1)'],
+        ]);
+
+        $html = $this->get("/scans/{$scan->public_id}")->assertOk()
+            ->assertSeeText('Fixed in 1.5.0')
+            ->assertSee('href="https://avd.example/CVE-2024-1"', false)
+            ->assertSee('config/&lt;x&gt;.php:12', false)
+            ->assertSeeText('Add a USER instruction')
+            ->assertSeeText('Rotate or revoke the exposed secret')
+            ->getContent();
+
+        $this->assertStringNotContainsString('href="javascript:', $html);
+        $this->assertStringNotContainsString('AKIA', $html);
+    }
+
     private function scanWithFindings(): Scan
     {
         $site = Site::factory()->create();

@@ -9,6 +9,42 @@
             </div>
             <p class="mt-1.5 text-sm text-zinc-400">{{ \App\Scanner\Reporting\Remediation::forFinding($finding) }}</p>
 
+            @php
+                // Only fields the check already stored in detail; Blade escapes each one.
+                $d = is_array($finding->detail) ? $finding->detail : [];
+                $str = fn (string $k): ?string => isset($d[$k]) && is_scalar($d[$k]) && (string) $d[$k] !== '' ? (string) $d[$k] : null;
+                $isError = $finding->severity === \App\Scanner\Severity::Error;
+                $isCode = \App\Scanner\Checks\CheckCatalog::category((string) $finding->check_key) === \App\Scanner\Checks\CheckCategory::CODE;
+                $errorText = $isError ? $str('error') : null;
+                $fixed = $isCode ? $str('fixed_version') : null;
+                $location = $isCode && $str('file') !== null ? $str('file').($str('line') !== null ? ':'.$str('line') : '') : null;
+                $resolution = $isCode ? $str('resolution') : null;
+                $primaryUrl = $isCode ? $str('primary_url') : null;
+            @endphp
+            @if ($errorText !== null)
+                <p class="mt-2 break-words rounded bg-zinc-950/60 px-2 py-1 font-mono text-xs text-zinc-400">{{ $errorText }}</p>
+            @endif
+            @if ($fixed !== null || $location !== null || $resolution !== null || $primaryUrl !== null)
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    @if ($location !== null)
+                        <span class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-zinc-300">{{ $location }}</span>
+                    @endif
+                    @if ($fixed !== null)
+                        <span class="rounded bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-300 ring-1 ring-inset ring-emerald-500/30">Fixed in {{ $fixed }}</span>
+                    @endif
+                    @if ($primaryUrl !== null)
+                        @if (str_starts_with($primaryUrl, 'https://'))
+                            <a href="{{ $primaryUrl }}" target="_blank" rel="noopener noreferrer" class="text-zinc-400 underline hover:text-zinc-200">{{ $primaryUrl }}</a>
+                        @else
+                            <span class="text-zinc-500">{{ $primaryUrl }}</span>
+                        @endif
+                    @endif
+                </div>
+                @if ($resolution !== null)
+                    <p class="mt-1.5 text-sm text-zinc-300">Resolution: {{ $resolution }}</p>
+                @endif
+            @endif
+
             @if (!empty($refs))
                 <div class="mt-2.5 flex flex-wrap gap-2">
                     @foreach ($refs as $ref)

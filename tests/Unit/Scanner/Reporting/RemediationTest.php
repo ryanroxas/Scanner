@@ -23,4 +23,13 @@ class RemediationTest extends TestCase
         $this->assertNotSame('', $generic);
         $this->assertStringContainsStringIgnoringCase('review', $generic);
     }
+
+    public function test_code_checks_have_actionable_remediation(): void
+    {
+        $this->assertStringContainsStringIgnoringCase('upgrade', Remediation::for('code_dependencies'));
+        $this->assertStringContainsStringIgnoringCase('fixed version', Remediation::for('code_dependencies'));
+        $this->assertStringContainsStringIgnoringCase('rotate', Remediation::for('code_secrets'));
+        $this->assertStringContainsStringIgnoringCase('history', Remediation::for('code_secrets'));
+        $this->assertStringContainsStringIgnoringCase('resolution', Remediation::for('code_misconfig'));
+    }
 }
