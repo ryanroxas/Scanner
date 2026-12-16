@@ -56,7 +56,13 @@ clone marks those audits errored rather than resolving their findings.
   volume's disk accordingly.
 - `php artisan scanner:trivy-db-update` downloads the vulnerability DB only
   (`trivy image --download-db-only`, 600 s timeout). Misconfiguration checks use
-  the bundle embedded in the binary and the Java DB is not used.
+  the bundle embedded in the binary and the Java DB is never downloaded. That is
+  safe because `trivy fs` does not analyse Java archives at all: `.jar`, `.war`
+  and `.ear` files in a repository are skipped (Trivy reads them only in image /
+  rootfs mode), so they neither break a scan nor produce findings. Maven
+  `pom.xml` and Gradle lockfiles are still scanned against the vulnerability DB
+  (verified with Trivy 0.77.0 against a fixture holding a composer.lock, a
+  pom.xml, a Dockerfile and three jars, run offline with the scan's exact argv).
 - The scheduler runs it **daily**. On first start the `app` container runs it in
   the background if `trivy-cache/db/trivy.db` is missing; a failed download only
   logs a warning. Until a DB exists, Code checks report an error — run the
