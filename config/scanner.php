@@ -37,6 +37,13 @@ return [
         'git_binary' => env('SCANNER_REPO_GIT_BINARY', 'git'),
     ],
 
+    // Trivy runs offline (--skip-db-update); the vulnerability DB must be pre-seeded in cache_dir.
+    'trivy' => [
+        'binary' => env('SCANNER_TRIVY_BINARY', 'trivy'),
+        'timeout' => (int) env('SCANNER_TRIVY_TIMEOUT', 300),
+        'cache_dir' => env('SCANNER_TRIVY_CACHE_DIR', storage_path('app/trivy-cache')),
+    ],
+
     // Outbound request throttle (per target host).
     'rate_limit' => [
         'per_host_per_minute' => (int) env('SCANNER_RATE_LIMIT_PER_HOST', 120),

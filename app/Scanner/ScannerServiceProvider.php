@@ -48,7 +48,9 @@ use App\Scanner\Checks\TlsConfigCheck;
 use App\Scanner\Code\GitCommandBuilder;
 use App\Scanner\Code\GitRepoCloner;
 use App\Scanner\Code\RepoCloner;
+use App\Scanner\Code\ProcessTrivyScanner;
 use App\Scanner\Code\RepoWorkspaceManager;
+use App\Scanner\Code\TrivyScanner;
 use App\Scanner\Dns\DnsResolver;
 use App\Scanner\Dns\SystemDnsResolver;
 use App\Scanner\Reporting\ScanCompleted;
@@ -147,6 +149,13 @@ class ScannerServiceProvider extends ServiceProvider
             (string) config('scanner.repo.workspace_path'),
             (int) config('scanner.repo.max_mb'),
             (int) config('scanner.scan_lock_seconds'),
+        ));
+
+        // Repository code scanning: Trivy runner.
+        $this->app->bind(TrivyScanner::class, fn () => new ProcessTrivyScanner(
+            (string) config('scanner.trivy.binary'),
+            (int) config('scanner.trivy.timeout'),
+            (string) config('scanner.trivy.cache_dir'),
         ));
 
         // Outbound throttle: inject the rate limiter into the Prober used by checks.
