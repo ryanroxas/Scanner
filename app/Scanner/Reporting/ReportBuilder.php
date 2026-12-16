@@ -42,8 +42,16 @@ class ReportBuilder
             ->map(fn (Finding $f) => ['title' => $f->title, 'severity' => $f->severity->value])
             ->values()->all();
 
+        $checksRun = $scan->checks_run;
+        $erroredChecks = array_flip($findings
+            ->filter(fn (Finding $f) => $f->severity === Severity::Error)
+            ->pluck('check_key')->all());
+        $ranCleanly = $checksRun === null
+            ? fn (string $key): bool => true
+            : fn (string $key): bool => in_array($key, $checksRun, true) && ! isset($erroredChecks[$key]);
+
         $resolvedFindings = $previousFindings
-            ->filter(fn (Finding $f) => ! isset($currentFingerprints[$f->fingerprint]))
+            ->filter(fn (Finding $f) => ! isset($currentFingerprints[$f->fingerprint]) && $ranCleanly((string) $f->check_key))
             ->map(fn (Finding $f) => ['title' => $f->title, 'severity' => $f->severity->value])
             ->values()->all();
 

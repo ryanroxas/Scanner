@@ -38,6 +38,52 @@ class ReportBuilderTest extends TestCase
         ]);
     }
 
+    private function scanWithChecks(Site $site, ?array $checksRun): Scan
+    {
+        return $site->scans()->create(['trigger' => 'scheduled', 'status' => 'completed', 'finished_at' => now(), 'checks_run' => $checksRun]);
+    }
+
+    public function test_finding_not_resolved_when_its_check_did_not_run(): void
+    {
+        $site = $this->site();
+        $prev = $this->completedScan($site);
+        $this->finding($prev, $site, 'fp-code', title: 'Leaked key', checkKey: 'code_secrets');
+        $current = $this->scanWithChecks($site, ['tls_config']);
+
+        $this->assertSame([], (new ReportBuilder)->build($current)->resolvedFindings);
+    }
+
+    public function test_finding_not_resolved_when_its_check_errored(): void
+    {
+        $site = $this->site();
+        $prev = $this->completedScan($site);
+        $this->finding($prev, $site, 'fp-code', title: 'Leaked key', checkKey: 'code_secrets');
+        $current = $this->scanWithChecks($site, ['code_secrets']);
+        $this->finding($current, $site, 'fp-err', severity: 'error', title: 'Check failed', checkKey: 'code_secrets');
+
+        $this->assertSame([], (new ReportBuilder)->build($current)->resolvedFindings);
+    }
+
+    public function test_finding_resolved_when_check_ran_cleanly(): void
+    {
+        $site = $this->site();
+        $prev = $this->completedScan($site);
+        $this->finding($prev, $site, 'fp-code', title: 'Leaked key', checkKey: 'code_secrets');
+        $current = $this->scanWithChecks($site, ['code_secrets']);
+
+        $this->assertSame(['Leaked key'], array_column((new ReportBuilder)->build($current)->resolvedFindings, 'title'));
+    }
+
+    public function test_legacy_null_checks_run_keeps_old_behaviour(): void
+    {
+        $site = $this->site();
+        $prev = $this->completedScan($site);
+        $this->finding($prev, $site, 'fp-code', title: 'Leaked key', checkKey: 'code_secrets');
+        $current = $this->scanWithChecks($site, null);
+
+        $this->assertSame(['Leaked key'], array_column((new ReportBuilder)->build($current)->resolvedFindings, 'title'));
+    }
+
     public function test_diff_marks_new_still_open_and_resolved(): void
     {
         $site = $this->site();
