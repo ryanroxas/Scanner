@@ -35,7 +35,7 @@ class GitCommandBuilderTest extends TestCase
         $env = (new GitCommandBuilder)->build($this->spec(username: 'deploy'), '/tmp/ws/1')['env'];
 
         $this->assertSame('1', $env['GIT_CONFIG_COUNT']);
-        $this->assertSame('http.extraHeader', $env['GIT_CONFIG_KEY_0']);
+        $this->assertSame('http.https://github.com/.extraHeader', $env['GIT_CONFIG_KEY_0']);
         $this->assertStringStartsWith('Authorization: Basic ', $env['GIT_CONFIG_VALUE_0']);
         $encoded = substr($env['GIT_CONFIG_VALUE_0'], strlen('Authorization: Basic '));
         $this->assertSame('deploy:'.self::TOKEN, base64_decode($encoded, true));
@@ -47,7 +47,38 @@ class GitCommandBuilderTest extends TestCase
     {
         $env = (new GitCommandBuilder)->build($this->spec(token: null), '/tmp/ws/1')['env'];
 
-        $this->assertSame(['GIT_TERMINAL_PROMPT' => '0', 'GIT_ASKPASS' => '/bin/true'], $env);
+        $this->assertSame([
+            'GIT_TERMINAL_PROMPT' => '0',
+            'GIT_ASKPASS' => '/bin/true',
+            'GIT_CONFIG_NOSYSTEM' => '1',
+            'GIT_CONFIG_GLOBAL' => '/dev/null',
+            'GIT_LFS_SKIP_SMUDGE' => '1',
+        ], $env);
+    }
+
+    public function test_git_is_isolated_from_global_and_system_config_with_token(): void
+    {
+        $env = (new GitCommandBuilder)->build($this->spec(), '/d')['env'];
+
+        $this->assertSame('1', $env['GIT_CONFIG_NOSYSTEM']);
+        $this->assertSame('/dev/null', $env['GIT_CONFIG_GLOBAL']);
+        $this->assertSame('1', $env['GIT_LFS_SKIP_SMUDGE']);
+    }
+
+    public function test_auth_header_is_scoped_to_the_repo_origin(): void
+    {
+        $spec = new RepoSpec('https://Git.Example.com:8443/team/app.git', null, 'x-access-token', self::TOKEN);
+
+        $env = (new GitCommandBuilder)->build($spec, '/d')['env'];
+
+        $this->assertSame('http.https://git.example.com:8443/.extraHeader', $env['GIT_CONFIG_KEY_0']);
+    }
+
+    public function test_unparseable_url_with_token_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new GitCommandBuilder)->build(new RepoSpec('not a url', null, 'x-access-token', self::TOKEN), '/d');
     }
 
     public function test_branch_flag_only_when_set(): void
