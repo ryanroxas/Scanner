@@ -84,6 +84,12 @@ class ScanTemplateTest extends TestCase
         $this->assertEqualsCanonicalizing(array_merge(CheckCatalog::securityKeys(), CheckCatalog::codeKeys()), $keys);
     }
 
+    public function test_full_template_describes_repository_code_checks(): void
+    {
+        $this->assertSame('Full', ScanTemplate::label('full'));
+        $this->assertStringContainsString('repository code checks when a source repository is set', ScanTemplate::all()['full']['description']);
+    }
+
     public function test_health_excludes_code_checks(): void
     {
         $keys = ScanTemplate::checksFor('health');

@@ -34,8 +34,8 @@ final class ScanTemplate
             'active' => false,
         ],
         'full' => [
-            'label' => 'Full security',
-            'description' => 'Every security check, including active probes (open redirect, reflected-XSS, path brute-force). Active probes still require authorization below.',
+            'label' => 'Full',
+            'description' => 'Every security check including active probes (open redirect, reflected-XSS, path brute-force), plus repository code checks when a source repository is set. Active probes still require authorization below.',
             'active' => true,
         ],
         'dependencies' => [
