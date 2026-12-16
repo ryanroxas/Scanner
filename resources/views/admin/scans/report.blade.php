@@ -52,6 +52,13 @@
             </div>
         </div>
 
+        @foreach ($notes ?? [] as $note)
+            <div class="rounded-xl border border-amber-700/40 bg-amber-950/20 px-5 py-3 text-sm text-amber-200">
+                <span class="font-semibold">{{ $note }}.</span>
+                <a href="{{ route('admin.sites.edit', $scan->site) }}" class="text-amber-300 underline hover:text-amber-100">Add a source repository</a> or choose a scan template without code checks.
+            </div>
+        @endforeach
+
         {{-- Overall scorecard --}}
         <div class="grid gap-6 lg:grid-cols-3">
             <div class="{{ $card }} flex flex-col items-center justify-center p-6">

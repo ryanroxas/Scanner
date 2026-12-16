@@ -89,4 +89,17 @@ class ScanReportMailTest extends TestCase
 
         $mail->assertHasSubject('Scan completed with errors — Acme Shop');
     }
+
+    public function test_code_profile_without_repository_mail_is_not_all_clear(): void
+    {
+        $scan = $this->scanWith('completed', []);
+        $scan->site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'code']);
+        $scan->update(['checks_run' => []]);
+        $mail = new ScanReportMail((new ReportBuilder)->build($scan->fresh()));
+
+        $mail->assertHasSubject('Code checks skipped — Acme Shop');
+        $rendered = $mail->render();
+        $this->assertStringContainsString('Code checks skipped: no repository configured', $rendered);
+        $this->assertStringNotContainsStringIgnoringCase('all clear', $rendered);
+    }
 }

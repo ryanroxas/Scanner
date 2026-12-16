@@ -4,6 +4,10 @@
 
 Scanned **{{ $data->site->primary_url }}** on {{ optional($data->scan->finished_at)->toDayDateTimeString() ?? 'today' }}.
 
+@foreach ($data->notes as $note)
+> **{{ $note }}.** Add a source repository in the site's settings, or choose a scan template without code checks.
+
+@endforeach
 @if ($data->status === 'failed')
 The scan could not complete. Please verify the site is reachable; we'll try again on the next cycle.
 @elseif ($data->isClean)

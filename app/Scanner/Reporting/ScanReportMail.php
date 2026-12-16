@@ -34,6 +34,7 @@ class ScanReportMail extends Mailable
             $this->data->status === 'failed' => "Scan could not complete — {$site}",
             $this->data->isClean => "All clear ✓ — {$site}",
             $this->data->worstSeverity !== null => "{$this->data->worstSeverity} findings — {$site}",
+            $this->data->notes !== [] && ($this->data->summaryCounts['error'] ?? 0) === 0 => "Code checks skipped — {$site}",
             default => "Scan completed with errors — {$site}",
         };
     }

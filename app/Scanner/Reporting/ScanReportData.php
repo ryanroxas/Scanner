@@ -77,6 +77,7 @@ class ScanReportData
 
         return [
             'scan' => $scan,
+            'notes' => ReportBuilder::skippedNotes($scan),
             'overall_score' => $overall,
             'overall_grade' => $overall === null ? null : self::grade($overall),
             'total_issues' => $findings->where('severity', '!=', Severity::Error)->count(),

@@ -7,6 +7,7 @@ namespace App\Scanner\Reporting;
 use App\Models\Advisory;
 use App\Models\Finding;
 use App\Models\Scan;
+use App\Scanner\Checks\CheckCatalog;
 use App\Scanner\Severity;
 use Illuminate\Support\Carbon;
 
@@ -72,6 +73,8 @@ class ReportBuilder
         $threshold = Carbon::now()->subDays((int) config('scanner.advisory_staleness_days', 3));
         $advisoryStale = $latestSync === null || Carbon::parse($latestSync)->lt($threshold);
 
+        $notes = self::skippedNotes($scan);
+
         return new ReportData(
             site: $site,
             scan: $scan,
@@ -82,8 +85,40 @@ class ReportBuilder
             resolvedFindings: $resolvedFindings,
             advisoryStale: $advisoryStale,
             coverageGaps: self::COVERAGE_GAPS,
-            isClean: $scan->status !== 'failed' && $findings->isEmpty(),
+            isClean: $scan->status !== 'failed' && $findings->isEmpty() && $notes === [],
             worstSeverity: $worst ? ucfirst($worst->severity->value) : null,
+            notes: $notes,
         );
+    }
+
+    public const CODE_SKIPPED_NOTE = 'Code checks skipped: no repository configured';
+
+    /**
+     * Notes on checks the site's profile selects that could not run. A profile
+     * with code checks but no repository runs none of them; without a note the
+     * report would read as "all clear". Sites with no profile row (legacy) are
+     * not flagged.
+     *
+     * @return string[]
+     */
+    public static function skippedNotes(Scan $scan): array
+    {
+        $site = $scan->site;
+        $profile = $site?->settings;
+        if ($profile === null || $site->repoSpec() !== null) {
+            return [];
+        }
+
+        $codeKeys = CheckCatalog::codeKeys();
+        $selected = $profile->effectiveCheckKeys() ?? CheckCatalog::keys();
+        if (array_intersect($selected, $codeKeys) === []) {
+            return [];
+        }
+
+        if (array_intersect((array) ($scan->checks_run ?? []), $codeKeys) !== []) {
+            return [];
+        }
+
+        return [self::CODE_SKIPPED_NOTE];
     }
 }

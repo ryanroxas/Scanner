@@ -80,4 +80,15 @@ class ScanReportTest extends TestCase
         $this->assertSame(100, $seo['score']);
         $this->assertSame('A', $seo['grade']);
     }
+
+    public function test_report_page_notes_code_checks_skipped_without_repository(): void
+    {
+        $site = Site::factory()->create(['repo_url' => null]);
+        $site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'code']);
+        $scan = Scan::factory()->create(['site_id' => $site->id, 'checks_run' => []]);
+
+        $this->get("/scans/{$scan->public_id}/report")
+            ->assertOk()
+            ->assertSeeText('Code checks skipped: no repository configured');
+    }
 }

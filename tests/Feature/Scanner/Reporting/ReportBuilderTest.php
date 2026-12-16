@@ -147,4 +147,31 @@ class ReportBuilderTest extends TestCase
         ]);
         $this->assertFalse((new ReportBuilder)->build($scan)->advisoryStale);
     }
+
+    public function test_code_profile_without_repository_notes_skipped_checks_and_is_not_clean(): void
+    {
+        $site = $this->site();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'code']);
+        $scan = $this->scanWithChecks($site, []);
+
+        $data = (new ReportBuilder)->build($scan);
+
+        $this->assertSame(['Code checks skipped: no repository configured'], $data->notes);
+        $this->assertFalse($data->isClean);
+    }
+
+    public function test_no_skipped_note_when_profile_has_no_code_checks_or_repo_is_set(): void
+    {
+        $site = $this->site();
+        $site->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'standard']);
+        $data = (new ReportBuilder)->build($this->scanWithChecks($site, ['tls_config']));
+        $this->assertSame([], $data->notes);
+        $this->assertTrue($data->isClean);
+
+        $repoSite = Site::create(['name' => 'R', 'primary_url' => 'https://r.test', 'repo_url' => 'https://github.com/acme/app.git']);
+        $repoSite->settings()->create(['enabled' => true, 'frequency' => 'daily', 'scan_template' => 'code']);
+        $data = (new ReportBuilder)->build($this->scanWithChecks($repoSite->fresh(), ['code_secrets']));
+        $this->assertSame([], $data->notes);
+        $this->assertTrue($data->isClean);
+    }
 }

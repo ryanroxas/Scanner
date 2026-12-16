@@ -16,6 +16,7 @@ final readonly class ReportData
      * @param  array<int, array{title:string,severity:string}>  $newFindings
      * @param  array<int, array{title:string,severity:string}>  $resolvedFindings
      * @param  string[]  $coverageGaps
+     * @param  string[]  $notes  checks the profile asked for that could not run, e.g. code checks without a repository
      */
     public function __construct(
         public Site $site,
@@ -29,5 +30,6 @@ final readonly class ReportData
         public array $coverageGaps,
         public bool $isClean,
         public ?string $worstSeverity,
+        public array $notes = [],
     ) {}
 }
