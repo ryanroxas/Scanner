@@ -36,6 +36,13 @@ services:
   queue-worker:
     <<: *app
     entrypoint: ["/usr/local/bin/entrypoint-queue.sh"]
+    # The FrankenPHP base image's HEALTHCHECK polls the Caddy admin port, which
+    # only the app container serves. Check that PID 1 is still the queue:work process.
+    healthcheck:
+      test: ["CMD-SHELL", "grep -aq 'queue:work' /proc/1/cmdline"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       app:
         condition: service_healthy
@@ -43,6 +50,13 @@ services:
   scheduler:
     <<: *app
     entrypoint: ["/usr/local/bin/entrypoint-scheduler.sh"]
+    # The FrankenPHP base image's HEALTHCHECK polls the Caddy admin port, which
+    # only the app container serves. Check that PID 1 is still the schedule:work process.
+    healthcheck:
+      test: ["CMD-SHELL", "grep -aq 'schedule:work' /proc/1/cmdline"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       app:
         condition: service_healthy
