@@ -21,7 +21,10 @@ class ScanSiteJob implements ShouldQueue
 
     public int $backoff = 60;
 
-    /** Worker kill timeout; equals the overlap lock so a hung scan is killed by the time its lock expires. */
+    /**
+     * Worker kill timeout; equals the overlap lock so a hung scan is killed by
+     * the time its lock expires. Enforced only when the worker has pcntl.
+     */
     public int $timeout;
 
     public function __construct(

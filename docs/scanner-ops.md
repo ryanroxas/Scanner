@@ -75,7 +75,9 @@ clone marks those audits errored rather than resolving their findings.
 | `SCANNER_TRIVY_TIMEOUT` | 300 s | One `trivy fs` run. |
 
 Raise `SCANNER_SCAN_LOCK_SECONDS` and `DB_QUEUE_RETRY_AFTER` together (keep
-retry_after larger).
+retry_after larger). The worker timeout is enforced with SIGALRM, so it
+**requires the `pcntl` PHP extension** (installed in the image); without it
+Laravel silently ignores `--timeout` / `ScanSiteJob::$timeout`.
 
 ### One worker, and adding a second
 
