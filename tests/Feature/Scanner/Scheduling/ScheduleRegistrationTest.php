@@ -39,5 +39,6 @@ class ScheduleRegistrationTest extends TestCase
         );
         $this->assertNotNull($update, 'scanner:trivy-db-update should be scheduled');
         $this->assertSame('0 0 * * *', $update->expression);
+        $this->assertTrue($update->withoutOverlapping, 'a slow DB download must not overlap the next run');
     }
 }

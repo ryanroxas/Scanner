@@ -43,6 +43,7 @@ class ProcessTrivyScannerTest extends TestCase
             return $argv === [
                 'trivy', 'fs', '--scanners', 'vuln,secret,misconfig', '--format', 'json', '--quiet',
                 '--skip-db-update', '--skip-java-db-update', '--skip-check-update', '--offline-scan',
+                '--cache-backend', 'memory', '--timeout', '300s',
                 '--cache-dir', '/var/cache/trivy', '/work/repo',
             ] && $p->timeout === 300;
         });

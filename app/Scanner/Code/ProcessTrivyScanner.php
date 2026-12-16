@@ -48,6 +48,11 @@ final class ProcessTrivyScanner implements TrivyScanner
             '--quiet',
             '--skip-db-update', '--skip-java-db-update', '--skip-check-update',
             '--offline-scan',
+            // Scan-time cache stays in memory so concurrent workers never write
+            // to the shared cache dir; only the DB is read from it.
+            '--cache-backend', 'memory',
+            // Trivy's own default (5m) would otherwise cap the configured timeout.
+            '--timeout', "{$this->timeoutSeconds}s",
             '--cache-dir', $this->cacheDir,
             $ws->path,
         ];

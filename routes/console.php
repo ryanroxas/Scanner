@@ -21,4 +21,4 @@ Schedule::command('scanner:verify-sites')->daily();
 
 // Refresh Trivy's vulnerability DB daily. Repository scans run offline
 // (--skip-db-update), so this is the only thing that keeps the DB fresh.
-Schedule::command('scanner:trivy-db-update')->daily();
+Schedule::command('scanner:trivy-db-update')->daily()->withoutOverlapping();

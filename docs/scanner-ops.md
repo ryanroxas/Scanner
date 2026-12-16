@@ -78,7 +78,7 @@ clone marks those audits errored rather than resolving their findings.
 | `SCANNER_SCAN_LOCK_SECONDS` (`scanner.scan_lock_seconds`) | 900 | Per-site overlap lock, `ScanSiteJob::$timeout` and the worker's `--timeout`; also the age after which stale clone workspaces are swept. |
 | `DB_QUEUE_RETRY_AFTER` (set in `docker-compose.yml`) | 960 | Must stay above the timeout, or a long scan is handed to a second worker while still running. |
 | `SCANNER_REPO_CLONE_TIMEOUT` / `SCANNER_REPO_MAX_MB` | 120 s / 500 MB | Clone bounds. |
-| `SCANNER_TRIVY_TIMEOUT` | 300 s | One `trivy fs` run. |
+| `SCANNER_TRIVY_TIMEOUT` | 300 s | One `trivy fs` run; also passed to Trivy as `--timeout` so its internal 5 min default never cuts a longer setting short. |
 
 Raise `SCANNER_SCAN_LOCK_SECONDS` and `DB_QUEUE_RETRY_AFTER` together (keep
 retry_after larger). The worker timeout is enforced with SIGALRM, so it
@@ -99,6 +99,10 @@ docker compose -f deploy/docker-compose.yml up -d --scale queue-worker=2
 
 or make it permanent with `deploy: { replicas: 2 }` under the `queue-worker`
 service. Both replicas share the `scanner-storage` volume (workspaces are
-per-scan, the Trivy DB is read-only during scans). Budget roughly 1 CPU and
+per-scan; scans only read the Trivy DB and keep their own cache in memory
+via `--cache-backend memory`). The daily `scanner:trivy-db-update` (scheduled
+`withoutOverlapping`) does rewrite the DB, so a scan that coincides with it can
+fail its Code checks with an error; those findings are treated as unknown, not
+resolved, and the next scan recovers. Budget roughly 1 CPU and
 1 GB RAM extra per concurrent Trivy run; SQLite serializes the queue's writes,
 which is fine at a handful of workers.
