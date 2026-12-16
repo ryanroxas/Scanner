@@ -17,6 +17,9 @@ use Throwable;
 
 class ScanRunner
 {
+    /** SBOM audits that read the repository clone's lockfiles when one exists. */
+    private const CLONE_AUDIT_KEYS = ['composer_audit', 'npm_audit'];
+
     /** @var Check[] */
     private array $checks;
 
@@ -50,7 +53,7 @@ class ScanRunner
         $workspace = null;
         $skip = [];
         $spec = $this->workspaces !== null ? $site?->repoSpec() : null;
-        $codeKeys = $spec !== null ? $this->codeKeysToRun($profile) : [];
+        $codeKeys = $spec !== null ? $this->keysToRun($profile, CheckCatalog::codeKeys()) : [];
 
         if ($spec !== null && $codeKeys !== []) {
             try {
@@ -59,11 +62,13 @@ class ScanRunner
             } catch (RepoCloneException $e) {
                 $hadError = true;
                 Log::warning('Scanner repository clone failed', ['site' => $site->id, 'error' => $e->getMessage()]);
-                foreach ($codeKeys as $key) {
+                // SBOM audits would read the clone's lockfiles too; running them
+                // against the fallback would falsely "resolve" earlier findings.
+                $skip = [...$codeKeys, ...$this->keysToRun($profile, self::CLONE_AUDIT_KEYS)];
+                foreach ($skip as $key) {
                     $ran[] = $key;
                     $this->persistRepoUnreachable($target, $scan, $key, $e, $counts);
                 }
-                $skip = $codeKeys;
             }
         }
 
@@ -158,19 +163,19 @@ class ScanRunner
     }
 
     /**
-     * Code check keys that are registered here and that the site's profile
-     * allows. Only these trigger a clone; SBOM audits never do.
+     * Those of $candidates that are registered here and that the site's profile
+     * allows. Only code keys trigger a clone; SBOM audits never do.
      *
+     * @param  string[]  $candidates
      * @return string[]
      */
-    private function codeKeysToRun(?SiteScanSetting $profile): array
+    private function keysToRun(?SiteScanSetting $profile, array $candidates): array
     {
-        $codeKeys = CheckCatalog::codeKeys();
         $keys = [];
 
         foreach ($this->checks as $check) {
             $key = $check->key();
-            if (in_array($key, $codeKeys, true) && ($profile === null || $profile->runsCheck($key))) {
+            if (in_array($key, $candidates, true) && ($profile === null || $profile->runsCheck($key))) {
                 $keys[] = $key;
             }
         }

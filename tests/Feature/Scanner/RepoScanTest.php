@@ -12,6 +12,7 @@ use App\Scanner\Checks\Code\CodeDependenciesCheck;
 use App\Scanner\Checks\Code\CodeMisconfigCheck;
 use App\Scanner\Checks\Code\CodeSecretsCheck;
 use App\Scanner\Checks\ComposerAuditCheck;
+use App\Scanner\Checks\NpmAuditCheck;
 use App\Scanner\Code\RepoCloneException;
 use App\Scanner\Code\RepoCloner;
 use App\Scanner\Code\RepoSpec;
@@ -20,6 +21,7 @@ use App\Scanner\Code\RepoWorkspaceManager;
 use App\Scanner\Code\TrivyReport;
 use App\Scanner\Code\TrivyScanner;
 use App\Scanner\Contracts\Check;
+use App\Scanner\Reporting\ReportBuilder;
 use App\Scanner\Reporting\ScanCompleted;
 use App\Scanner\Sbom\ManifestProvider;
 use App\Scanner\Sbom\RepoManifestProvider;
@@ -29,6 +31,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -252,7 +255,7 @@ class RepoScanTest extends TestCase
         $this->assertSame(0, $this->cloner->calls);
     }
 
-    public function test_composer_audit_uses_clone_lockfile(): void
+    private function seedOrmAdvisory(): void
     {
         Advisory::create([
             'source' => 'osv',
@@ -267,6 +270,11 @@ class RepoScanTest extends TestCase
             'references' => ['https://example.test/orm'],
             'synced_at' => now(),
         ]);
+    }
+
+    public function test_composer_audit_uses_clone_lockfile(): void
+    {
+        $this->seedOrmAdvisory();
         $this->cloner->files['composer.lock'] = json_encode([
             'packages' => [['name' => 'acme/orm', 'version' => '1.2.0']],
         ]);
@@ -280,6 +288,62 @@ class RepoScanTest extends TestCase
         $this->assertNotNull($finding);
         $this->assertSame('acme/orm', $finding->detail['package']);
         $this->assertSame('1.2.0', $finding->detail['version']);
+    }
+
+    public function test_failed_clone_does_not_resolve_audit_findings_from_the_previous_clone(): void
+    {
+        $this->seedOrmAdvisory();
+        $this->cloner->files['composer.lock'] = json_encode([
+            'packages' => [['name' => 'acme/orm', 'version' => '1.2.0']],
+        ]);
+        $site = $this->site('code');
+        $checks = [...$this->codeChecks(), app(ComposerAuditCheck::class), app(NpmAuditCheck::class)];
+
+        $first = $this->scan($site, $this->runner($checks));
+        $this->assertTrue($first->findings()->where('check_key', 'composer_audit')->where('severity', '!=', 'error')->exists());
+
+        $this->cloner->throw = new RepoCloneException('Repository clone failed: timeout');
+        $second = $this->scan($site, $this->runner($checks));
+
+        $this->assertSame('completed_with_errors', $second->status);
+        foreach (['composer_audit', 'npm_audit'] as $key) {
+            $this->assertContains($key, $second->checks_run);
+            $finding = $second->findings()->firstWhere('check_key', $key);
+            $this->assertNotNull($finding, "{$key} error finding");
+            $this->assertSame('error', $finding->severity->value);
+            $this->assertSame("Repository could not be cloned — {$key} could not run", $finding->title);
+            $this->assertSame(sha1("{$key}|https://shop.test|repo_unreachable"), $finding->fingerprint);
+        }
+        $this->assertSame(5, $second->summary_counts['error']);
+
+        $resolved = array_column((new ReportBuilder)->build($second)->resolvedFindings, 'title');
+        $this->assertSame([], array_filter($resolved, fn ($t) => str_contains($t, 'acme/orm')));
+        $this->assertSame([], $resolved);
+    }
+
+    public function test_audits_without_clone_attempt_behave_as_before(): void
+    {
+        $site = $this->site('standard');
+
+        $scan = $this->scan($site, $this->runner([...$this->codeChecks(), app(ComposerAuditCheck::class)]));
+
+        $this->assertSame(0, $this->cloner->calls);
+        $this->assertSame('completed', $scan->status);
+        $this->assertContains('composer_audit', $scan->checks_run);
+        $this->assertSame(0, $scan->findings()->count());
+    }
+
+    public function test_clone_failing_with_invalid_argument_yields_error_findings(): void
+    {
+        $this->cloner->throw = new InvalidArgumentException('Invalid branch name');
+        $site = $this->site('code');
+
+        $scan = $this->scan($site, $this->runner($this->codeChecks()));
+
+        $this->assertSame('completed_with_errors', $scan->status);
+        $this->assertSame(3, $scan->findings()->where('severity', 'error')->count());
+        $this->assertStringContainsString('Invalid branch name', $scan->findings()->first()->detail['error']);
+        $this->assertDirectoryDoesNotExist($this->workspaceDir($scan));
     }
 
     public function test_manifest_provider_falls_back_to_staged_manifest_without_clone_lockfile(): void
