@@ -7,6 +7,19 @@ namespace App\Scanner;
 use App\Scanner\Advisories\Osv\HttpOsvRecordSource;
 use App\Scanner\Advisories\Osv\OsvRecordSource;
 use App\Scanner\Advisories\Osv\OsvSource;
+use App\Scanner\Checks\Accessibility\FormLabelCheck;
+use App\Scanner\Checks\Accessibility\HeadingStructureCheck;
+use App\Scanner\Checks\Accessibility\HtmlLangCheck;
+use App\Scanner\Checks\Accessibility\ImageAltCheck;
+use App\Scanner\Checks\Accessibility\LinkTextCheck;
+use App\Scanner\Checks\BestPractice\CharsetCheck;
+use App\Scanner\Checks\BestPractice\DoctypeCheck;
+use App\Scanner\Checks\BestPractice\FaviconCheck;
+use App\Scanner\Checks\BestPractice\HttpsRedirectCheck;
+use App\Scanner\Checks\BestPractice\ViewportMetaCheck;
+use App\Scanner\Checks\Code\CodeDependenciesCheck;
+use App\Scanner\Checks\Code\CodeMisconfigCheck;
+use App\Scanner\Checks\Code\CodeSecretsCheck;
 use App\Scanner\Checks\ComposerAuditCheck;
 use App\Scanner\Checks\CookieFlagsCheck;
 use App\Scanner\Checks\CorsConfigCheck;
@@ -18,6 +31,10 @@ use App\Scanner\Checks\MixedContentCheck;
 use App\Scanner\Checks\NpmAuditCheck;
 use App\Scanner\Checks\OpenRedirectCheck;
 use App\Scanner\Checks\PaymentPageCheck;
+use App\Scanner\Checks\Performance\CachingHeadersCheck;
+use App\Scanner\Checks\Performance\DomSizeCheck;
+use App\Scanner\Checks\Performance\PageWeightCheck;
+use App\Scanner\Checks\Performance\RenderBlockingCheck;
 use App\Scanner\Checks\ReflectedXssProbeCheck;
 use App\Scanner\Checks\SecurityHeadersCheck;
 use App\Scanner\Checks\SecurityTxtCheck;
@@ -28,27 +45,13 @@ use App\Scanner\Checks\Seo\SeoMetaDescriptionCheck;
 use App\Scanner\Checks\Seo\SeoSitemapCheck;
 use App\Scanner\Checks\Seo\SeoSocialCheck;
 use App\Scanner\Checks\Seo\SeoTitleCheck;
-use App\Scanner\Checks\Accessibility\FormLabelCheck;
-use App\Scanner\Checks\Accessibility\HeadingStructureCheck;
-use App\Scanner\Checks\Accessibility\HtmlLangCheck;
-use App\Scanner\Checks\Accessibility\ImageAltCheck;
-use App\Scanner\Checks\Accessibility\LinkTextCheck;
-use App\Scanner\Checks\BestPractice\CharsetCheck;
-use App\Scanner\Checks\BestPractice\DoctypeCheck;
-use App\Scanner\Checks\BestPractice\FaviconCheck;
-use App\Scanner\Checks\BestPractice\HttpsRedirectCheck;
-use App\Scanner\Checks\BestPractice\ViewportMetaCheck;
-use App\Scanner\Checks\Performance\CachingHeadersCheck;
-use App\Scanner\Checks\Performance\DomSizeCheck;
-use App\Scanner\Checks\Performance\PageWeightCheck;
-use App\Scanner\Checks\Performance\RenderBlockingCheck;
 use App\Scanner\Checks\ServerBannerCheck;
 use App\Scanner\Checks\SubresourceIntegrityCheck;
 use App\Scanner\Checks\TlsConfigCheck;
 use App\Scanner\Code\GitCommandBuilder;
 use App\Scanner\Code\GitRepoCloner;
-use App\Scanner\Code\RepoCloner;
 use App\Scanner\Code\ProcessTrivyScanner;
+use App\Scanner\Code\RepoCloner;
 use App\Scanner\Code\RepoWorkspaceManager;
 use App\Scanner\Code\TrivyScanner;
 use App\Scanner\Dns\DnsResolver;
@@ -85,6 +88,9 @@ class ScannerServiceProvider extends ServiceProvider
         DnsCaaCheck::class,
         ComposerAuditCheck::class,
         NpmAuditCheck::class,
+        CodeDependenciesCheck::class,
+        CodeSecretsCheck::class,
+        CodeMisconfigCheck::class,
         PaymentPageCheck::class,
         // Active probes — gated behind verification + per-site authorisation.
         OpenRedirectCheck::class,
