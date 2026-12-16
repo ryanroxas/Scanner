@@ -15,10 +15,8 @@ x-app: &app
   image: jrox-scanner-app:latest
   env_file:
     - ${SCANNER_STACK_ENV:-secrets/scanner.env}
-  environment:
-    # Must exceed the worker --timeout / scanner.scan_lock_seconds (900) so a
-    # long repository scan is never re-reserved while still running.
-    DB_QUEUE_RETRY_AFTER: "960"
+  # DB_QUEUE_RETRY_AFTER defaults to 960 in config/queue.php (above the 900 s
+  # worker timeout); override it in the env_file when raising the timeout.
   volumes:
     - scanner-data:/data
     - scanner-storage:/app/storage/app

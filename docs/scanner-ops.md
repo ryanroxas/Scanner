@@ -76,11 +76,11 @@ clone marks those audits errored rather than resolving their findings.
 | Setting | Default | Why |
 |---|---|---|
 | `SCANNER_SCAN_LOCK_SECONDS` (`scanner.scan_lock_seconds`) | 900 | Per-site overlap lock, `ScanSiteJob::$timeout` and the worker's `--timeout`; also the age after which stale clone workspaces are swept. |
-| `DB_QUEUE_RETRY_AFTER` (set in `docker-compose.yml`) | 960 | Must stay above the timeout, or a long scan is handed to a second worker while still running. |
+| `DB_QUEUE_RETRY_AFTER` (`config/queue.php` default; override in the stack env file) | 960 | Must stay above the timeout, or a long scan is handed to a second worker while still running. |
 | `SCANNER_REPO_CLONE_TIMEOUT` / `SCANNER_REPO_MAX_MB` | 120 s / 500 MB | Clone bounds. |
 | `SCANNER_TRIVY_TIMEOUT` | 300 s | One `trivy fs` run; also passed to Trivy as `--timeout` so its internal 5 min default never cuts a longer setting short. |
 
-Raise `SCANNER_SCAN_LOCK_SECONDS` and `DB_QUEUE_RETRY_AFTER` together (keep
+Raise `SCANNER_SCAN_LOCK_SECONDS` and `DB_QUEUE_RETRY_AFTER` together in the stack env file (keep
 retry_after larger). The worker timeout is enforced with SIGALRM, so it
 **requires the `pcntl` PHP extension** (installed in the image); without it
 Laravel silently ignores `--timeout` / `ScanSiteJob::$timeout`.
